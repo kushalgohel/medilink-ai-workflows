@@ -1,0 +1,614 @@
+{
+  "name": "Deposit added",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA",
+          "mode": "list",
+          "cachedResultName": "For All Staff New",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Patient Admission",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "CODE ",
+              "lookupValue": "={{ $json.output.CODE }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        352
+      ],
+      "id": "554d30b5-5e3f-4274-8084-243d92b43f55",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.userMessage }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "CODE",
+              "type": "number",
+              "description": "Patient code - the patient code is a unique identifier of a patient and it always starts with 2526xxx or 2627xxx. the whole thing is a number only but the size is not the same throughout. ",
+              "required": true
+            },
+            {
+              "name": "Amount",
+              "type": "number",
+              "description": "This is  the amount that has been deposited. "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        352
+      ],
+      "id": "d91ff5f3-e463-4203-bd2f-084794850852",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        528
+      ],
+      "id": "5aa5f966-ca01-4e18-9a2a-a2359eb53775",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA",
+          "mode": "list",
+          "cachedResultName": "For All Staff New",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Patient Admission",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CODE ": "={{ $json[\"CODE \"] }}",
+            "PAYMENT TILL DATE": "={{ $json[\"PAYMENT TILL DATE\"] + $('Information Extractor').item.json.output.Amount }}"
+          },
+          "matchingColumns": [
+            "CODE "
+          ],
+          "schema": [
+            {
+              "id": "CODE ",
+              "displayName": "CODE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PATIENT NAME",
+              "displayName": "PATIENT NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "QUERY",
+              "displayName": "QUERY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DATE",
+              "displayName": "DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TIME",
+              "displayName": "TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "CONSULTING DOCTOR",
+              "displayName": "CONSULTING DOCTOR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "REFERENCE",
+              "displayName": "REFERENCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ROOM NUMBER",
+              "displayName": "ROOM NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "WARD CATEGORY",
+              "displayName": "WARD CATEGORY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "OT",
+              "displayName": "OT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PATIENT TYPE (Optional)",
+              "displayName": "PATIENT TYPE (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PAYMENT TILL DATE",
+              "displayName": "PAYMENT TILL DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "MOBILE NUMBER (Optional)",
+              "displayName": "MOBILE NUMBER (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "REMARKS (Optional)",
+              "displayName": "REMARKS (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DISCHARGE DAY",
+              "displayName": "DISCHARGE DAY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DISCHARGE TIME",
+              "displayName": "DISCHARGE TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1232,
+        240
+      ],
+      "id": "1178cd6d-faef-46d4-9bb8-cf60107309b5",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "=The Deposit has been added for the Patient - {{ $('Get row(s) in sheet').item.json['PATIENT NAME'] }} in room number - {{ $('Get row(s) in sheet').item.json['ROOM NUMBER'] }}. The payment made today is ₹{{ $('Information Extractor').item.json.output.Amount }}\nThe Payment till date is  ₹{{ $('Update row in sheet').item.json['PAYMENT TILL DATE'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b638d89d-afae-46d4-858c-522fd1a9820e",
+      "name": "Send CODE Exists Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1632,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3c0c80cb-695a-460e-ab25-2f688b58d727",
+              "leftValue": "={{ $json.isNotEmpty() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1008,
+        352
+      ],
+      "id": "349dec12-7ff1-48e9-b1cc-9f6f6d4a2446",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "=There is no patient with {{ $json[\"CODE \"] }}. Please check make the entry again. "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d7034d0f-247a-46f6-963a-33902f01b6ed",
+      "name": "Send CODE Exists Error1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1248,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "57ea8f33-1f49-4f54-80d9-238b56b576f9",
+      "name": "Delete Session1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        512
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "34bc8e23-286b-4523-8ef1-141254e27904",
+      "name": "Delete Session",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        240
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send CODE Exists Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send CODE Exists Error1": {
+      "main": [
+        [
+          {
+            "node": "Delete Session1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session": {
+      "main": [
+        [
+          {
+            "node": "Send CODE Exists Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "6e1001c2-ae76-437a-ab6a-ab85760c229c",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "payment",
+          "current_stage": "payment_patient",
+          "session_data": {
+            "timestamp": "2026-06-28T21:07:01.108+05:30"
+          },
+          "started_at": "2026-06-28T15:36:47.474+00:00",
+          "last_activity": "2026-06-28T15:37:01.11+00:00",
+          "expires_at": "2026-06-28T15:47:01.11+00:00",
+          "userMessage": "26271001\n45000"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

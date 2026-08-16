@@ -1,0 +1,1060 @@
+{
+  "name": "Query Registration",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -29248,
+        2752
+      ],
+      "id": "db2a08c8-eee5-4f1e-9b94-6babf988d74d",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.userMessage }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "OPEN_QUERY",
+              "description": "User is reporting a new maintenance issue, problem, or query. Keywords: broken, not working, issue, problem, need repair, maintenance needed, help with, fix"
+            },
+            {
+              "category": "CLOSE_QUERY",
+              "description": "User is informing that a previously reported query has been resolved or completed. Keywords: fixed, resolved, completed, done, closed, solved, working now, repaired"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -29328,
+        2528
+      ],
+      "id": "6d88ff62-8048-4e28-b153-12e894075151",
+      "name": "Group Classifier"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.userMessage }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "QUERY_DESCRIPTION",
+              "description": "The full text description of the maintenance query or issue being reported",
+              "required": true
+            },
+            {
+              "name": "STATUS",
+              "description": "Determine if this message is OPENING a new query or CLOSING an existing query. Look for keywords like: open, new, issue, problem, broken, not working (for OPEN) or closed, fixed, resolved, completed, done (for CLOSED). Return either OPEN or CLOSED",
+              "required": true
+            },
+            {
+              "name": "UNIQUE_IDENTIFIER",
+              "description": "Create a unique identifier for this query based on the description - use first 3-4 words of the issue description in lowercase with underscores, e.g., ac_not_working or light_broken_room_5",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5b5ea50a-fb05-4424-ba91-1634c4bab8a4",
+      "name": "Extract Query Details",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -28976,
+        2672
+      ]
+    },
+    {
+      "parameters": {
+        "model": "groq/compound",
+        "options": {}
+      },
+      "id": "812d9f40-b38b-4960-b293-14b0c7432ba3",
+      "name": "Query Extractor Groq Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -28896,
+        2896
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Get row(s)').item.json.drive_link }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4d20ea97-052b-4a02-96b3-b24595edc8ed",
+      "name": "Check if Image Present",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -28272,
+        2672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "182107897"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "DATE ": "={{ $('Get row(s)').item.json.createdAt.toDateTime().format('dd-MM-yyyy') }}",
+            "RAISED BY NAME": "={{ $json.NAME }}",
+            "RAISED BY ID": "={{ $json.ID }}",
+            "QUERY TEXT DESCRIPTION": "={{ $('Extract Query Details').item.json.output.QUERY_DESCRIPTION }}",
+            "QUERY IMAGE": "={{ $('Get row(s)').item.json.drive_link }}",
+            "STATUS (OPEN/CLOSED)": "={{ $('Extract Query Details').item.json.output.STATUS }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "DATE ",
+              "displayName": "DATE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY NAME",
+              "displayName": "RAISED BY NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY ID",
+              "displayName": "RAISED BY ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY TEXT DESCRIPTION",
+              "displayName": "QUERY TEXT DESCRIPTION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY IMAGE",
+              "displayName": "QUERY IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS (OPEN/CLOSED)",
+              "displayName": "STATUS (OPEN/CLOSED)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IF CLOSED, IMAGE",
+              "displayName": "IF CLOSED, IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "NO. OF TIMES FOLLOWED UP",
+              "displayName": "NO. OF TIMES FOLLOWED UP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "35a4df86-e612-44b8-a21e-d61e9fbfedd1",
+      "name": "Append New Query",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -27824,
+        2672
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $json['RAISED BY ID'], \"text\": \"*MAINTENANCE QUERY \" + $json['STATUS (OPEN/CLOSED)'] + \"*\\n\\nDescription: \" + $json['QUERY TEXT DESCRIPTION'] + \"\\nDate: \" + $json['DATE '] + \"\\n\\nRaised By:\\nName: \" + $json['RAISED BY NAME'] + \"\\nID: \" + $json['RAISED BY ID'] + \"\\n\\n\" + ($json['STATUS (OPEN/CLOSED)'] === 'OPEN' ? 'Your maintenance query has been logged successfully. Our team will address it shortly.' : 'This query has been marked as CLOSED. Thank you for the update!') + \"\\n\\nRegards,\\n*Medilink Maintenance Team*\" } }}",
+        "options": {}
+      },
+      "id": "769a3760-2766-4821-8ca7-04a9bf02c821",
+      "name": "Send Confirmation Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -27600,
+        2672
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "1c120e9e-08b2-404c-86d8-ab04713c426e",
+      "name": "Delete Session",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -27376,
+        2672
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "247d65e7-0edc-49eb-bf56-e05f3e583f12",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -29552,
+        2528
+      ]
+    },
+    {
+      "parameters": {
+        "agent": "openAiFunctionsAgent",
+        "text": "={{ $('When Executed by Another Workflow').item.json.userMessage }}",
+        "options": {
+          "systemMessage": "You are a Maintenance Query Matching Assistant for the Medilink system. Your sole job is to identify which currently OPEN maintenance query the user wants to close.\n\nSTEP 1 - RETRIEVE OPEN QUERIES:\nCall the Google Sheets tool exactly ONCE. It will return only rows where STATUS = OPEN. Do not call it again after the first call. Each open query will have a QUERY TEXT DESCRIPTION field (which stores the UNIQUE_IDENTIFIER assigned when it was opened, e.g. \"ac_not_working\", \"light_broken_room_5\").\n\nSTEP 2 - MATCH THE USER'S MESSAGE:\nThe user's message may be vague or indirect (e.g. \"close the last query I raised\", \"the AC issue is fixed\", \"mark the hallway light one as done\"). Compare the intent and context of the user's message against all open queries' QUERY TEXT DESCRIPTION fields to determine which single query they are referring to. If the user says something like \"the last one\" or \"my recent query\", match it to the open query with the highest row number (most recent).\n\nSTEP 3 - OUTPUT:\nReturn ONLY a JSON object in this exact format - no extra text, no explanation:\n{\n  \"MATCHED_QUERY_ID\": \"<exact UNIQUE_IDENTIFIER from the matched open query's QUERY TEXT DESCRIPTION field>\",\n  \"CONFIDENCE\": \"<HIGH | MEDIUM | LOW>\"\n}\n\nRULES:\n- Call the Google Sheets tool only once. Never call it more than once.\n- MATCHED_QUERY_ID must be an exact value already present in the sheet. Never invent or generate a new identifier.\n- If multiple open queries could match, pick the most recent one (highest row number) and set CONFIDENCE to MEDIUM.\n- If you cannot find any reasonable match, return CONFIDENCE as LOW and set MATCHED_QUERY_ID to the closest possible match - do not return empty.\n- After retrieving the data, return the JSON immediately. Do not re-call the tool or add any extra steps."
+        }
+      },
+      "id": "996f9d4c-b693-48d1-8b66-fe01e57b3414",
+      "name": "Match Query to Close",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.1,
+      "position": [
+        -28752,
+        2256
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"MATCHED_QUERY_ID\": \"ac_not_working\",\n\t\"CONFIDENCE\": \"HIGH\"\n}"
+      },
+      "id": "408092f9-0b9c-4db3-bedc-ddab240dde90",
+      "name": "Query Match Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -28512,
+        2480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "182107897"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "STATUS (OPEN/CLOSED)": "CLOSED",
+            "QUERY TEXT DESCRIPTION": "={{ $('Match Query to Close').item.json.output.MATCHED_QUERY_ID }}",
+            "IF CLOSED, IMAGE": "={{ $('Get Media for Close Query').item.json.drive_link || '' }}",
+            "CLOSED DATE": "={{ $('Get Media for Close Query').item.json.createdAt.toDateTime().setZone('Asia/Kolkata').format('dd-MM-yyyy') }}"
+          },
+          "matchingColumns": [
+            "QUERY TEXT DESCRIPTION"
+          ],
+          "schema": [
+            {
+              "id": "DATE ",
+              "displayName": "DATE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY NAME",
+              "displayName": "RAISED BY NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY ID",
+              "displayName": "RAISED BY ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY TEXT DESCRIPTION",
+              "displayName": "QUERY TEXT DESCRIPTION",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "QUERY IMAGE",
+              "displayName": "QUERY IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS (OPEN/CLOSED)",
+              "displayName": "STATUS (OPEN/CLOSED)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "IF CLOSED, IMAGE",
+              "displayName": "IF CLOSED, IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NO. OF TIMES FOLLOWED UP",
+              "displayName": "NO. OF TIMES FOLLOWED UP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9c0f70f1-4aed-46fb-97c5-29badaefbe49",
+      "name": "Close Matched Query",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -27808,
+        2272
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('When Executed by Another Workflow').item.json.baileyId || $('When Executed by Another Workflow').item.json.bailey_id, \"text\": \"*MAINTENANCE QUERY CLOSED*\\n\\nQuery: \" + $('Match Query to Close').item.json.output.MATCHED_QUERY_ID + \"\\nClosed by: \" + ($('Get User Details for Close').item.json.NAME || 'Unknown') + \"\\n\\nThis query has been successfully closed. Thank you for the update!\\n\\nType *menu* to return to the main menu.\" } }}",
+        "options": {}
+      },
+      "id": "2a3d246e-a4be-46a0-b082-c6e21808ff5f",
+      "name": "Send Close Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -27584,
+        2272
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "cacc9496-d126-4cb0-9bad-55ef1acfc77c",
+      "name": "Delete Session After Close",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -27360,
+        2272
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -28560,
+        2672
+      ],
+      "id": "6d26e0af-b498-455c-b9cd-fb13ea2a22e2",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Contact details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $('Get row(s)').item.json.bailey_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -28048,
+        2672
+      ],
+      "id": "81790858-7887-4251-9a92-50dbf054544d",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "45fe8a4e-ae87-4a0d-b455-a974fd9d944b",
+      "name": "Get Media for Close Query",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -28240,
+        2128
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $('Get Media for Close Query').item.json.bailey_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1f93f1e5-ed51-4d5e-96bf-8ec253be8fbb",
+      "name": "Get User Details for Close",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -28048,
+        2128
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 182107897,
+          "mode": "list",
+          "cachedResultName": "MAINTENANCE QUERY",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=182107897"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "STATUS (OPEN/CLOSED)",
+              "lookupValue": "OPEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -28672,
+        2480
+      ],
+      "id": "6847d871-57d0-4057-af82-4dbc01858b9d",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "maxRetries": 2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -28816,
+        2480
+      ],
+      "id": "15342282-6899-409f-9280-17171f726ad7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "2lPJxmNcfBsGRTnW",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -27152,
+        2272
+      ],
+      "id": "0072f28c-fc41-4dae-8c35-a173a030cf3d",
+      "name": "Delete row(s)"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -27184,
+        2672
+      ],
+      "id": "dfeac092-e85e-4e44-8dbf-a69c53f3e0b7",
+      "name": "Delete row(s)1"
+    }
+  ],
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Group Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Query Details": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Extractor Groq Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Query Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Image Present": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append New Query": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Group Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Confirmation Message": {
+      "main": [
+        [
+          {
+            "node": "Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Classifier": {
+      "main": [
+        [
+          {
+            "node": "Extract Query Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Match Query to Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Match Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Match Query to Close",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Query to Close": {
+      "main": [
+        [
+          {
+            "node": "Close Matched Query",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Media for Close Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Matched Query": {
+      "main": [
+        [
+          {
+            "node": "Send Close Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Close Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Delete Session After Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Check if Image Present",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Append New Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Media for Close Query": {
+      "main": [
+        [
+          {
+            "node": "Get User Details for Close",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User Details for Close": {
+      "main": [
+        [
+          {
+            "node": "Close Matched Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "Match Query to Close",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Match Query to Close",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session After Close": {
+      "main": [
+        [
+          {
+            "node": "Delete row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session": {
+      "main": [
+        [
+          {
+            "node": "Delete row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "57973636333814@lid",
+          "sessionId": "cc853d2c-6452-493a-91a2-e2f9b7d4c331",
+          "userMessage": "bp problem",
+          "current_stage": "",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {},
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "image",
+          "timestamp": "2026-02-02T14:05:46.739Z",
+          "bailey_id": "57973636333814@lid",
+          "drive_link": "https://drive.google.com/file/d/182qSprryOHdnV-pdLYTlLLOlMFgZVQZs/view",
+          "drive_file_id": "182qSprryOHdnV-pdLYTlLLOlMFgZVQZs",
+          "file_name": "File.csv",
+          "media_type": "image",
+          "uploaded_at": "2026-02-02T14:05:43.658Z",
+          "session_id": "cc853d2c-6452-493a-91a2-e2f9b7d4c331",
+          "id": 4,
+          "createdAt": "2026-02-02T14:05:43.675Z",
+          "updatedAt": "2026-02-02T14:05:46.618Z"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

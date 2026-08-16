@@ -1,0 +1,1167 @@
+{
+  "name": "OT BOOKING SUB WORKFLOW ACTIVE",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1968,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "120363039084672809@g.us"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*OT BOOKING CONFIRMED*\\n\\n*Patient Details*\\nCode: \" + $('Prepare OT Booking for Sheets').item.json.CODE + \"\\nName: \" + $('Prepare OT Booking for Sheets').item.json.PATIENT_NAME + \"\\n\\n*Medical Team*\\nSurgeon: \" + $('Prepare OT Booking for Sheets').item.json.SURGEON_NAME + \"\\nAnaesthetist: \" + $('Prepare OT Booking for Sheets').item.json.ANAESTHETIST_NAME + \"\\n\\n*OT Details*\\nType: \" + $('Prepare OT Booking for Sheets').item.json.OT_TYPE + \"\\nRoom: \" + $('Prepare OT Booking for Sheets').item.json.OT_ROOM_NUMBER + \"\\nDate: \" + $('Prepare OT Booking for Sheets').item.json.DATE + \"\\nTime: \" + $('Prepare OT Booking for Sheets').item.json.TIME_FROM + \" - \" + $('Prepare OT Booking for Sheets').item.json.TIME_TO + \"\\n\\n*Equipment*\\n\" + $('Prepare OT Booking for Sheets').item.json.SPECIAL_EQUIPMENT_REQUIRED + \"\\n\\n*Remarks*\\n\" + $('Prepare OT Booking for Sheets').item.json.REMARKS + \"\\n\\nOT booking successfully recorded!\\n\\nType 'menu' to return to main menu.\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e3ae9863-bf86-4b6c-8243-ef4e3dbe0ef2",
+      "name": "Send Final Confirmation1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1744,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "273cf853-4eed-4d68-9153-be4189ed9e6d",
+      "name": "Delete Session1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Check Completion Status1').item.json.progressMessage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c42a78bb-e89b-48da-a865-1c5a25cbb5ab",
+      "name": "Send Progress Message1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        400,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ { ot_booking_data: $json.mergedData } }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "={{ $json.isComplete ? 'ot_booking_complete' : 'ot_booking_details_pending' }}"
+            }
+          ]
+        }
+      },
+      "id": "1513ca8c-d1b5-49bf-8464-906f29975120",
+      "name": "Update Session Progress1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        176,
+        400
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.isComplete }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ec24a5c7-5888-4717-9064-b6ea3e594e20",
+      "name": "Is Form Complete?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get merged data from previous node\nconst inputData = $input.first().json;\nconst data = inputData.mergedData || {};\n\nconst requiredFields = [\n  { key: 'CODE',               label: '1. Patient Code' },\n  { key: 'PATIENT_NAME',       label: '2. Patient Name' },\n  { key: 'SURGEON_NAME',       label: '3. Surgeon Name' },\n  { key: 'ANAESTHETIST_NAME',  label: '4. Anaesthetist Name' },\n  { key: 'OT_TYPE',            label: '5. OT Type' },\n  { key: 'OT_ROOM_NUMBER',     label: '6. Room Number' },\n  { key: 'DATE',               label: '7. Date' },\n  { key: 'TIME_FROM',          label: '8. Time From' },\n  { key: 'TIME_TO',            label: '9. Time To' }\n];\n\nconst receivedFields = [];\nconst pendingFields = [];\n\nrequiredFields.forEach(field => {\n  const value = data[field.key];\n  if (value && typeof value === 'string' && value.trim() !== '' && value !== 'N/A') {\n    receivedFields.push(field);\n  } else {\n    pendingFields.push(field);\n  }\n});\n\nconst isComplete = pendingFields.length === 0;\nlet progressMessage = '';\n\nif (isComplete) {\n  progressMessage = '*ALL INFORMATION RECEIVED*\\n\\nProcessing your OT booking request...';\n} else {\n  progressMessage = '*OT Booking Form Progress*\\n\\n';\n\n  if (receivedFields.length > 0) {\n    progressMessage += '*Received*\\n';\n    receivedFields.forEach(field => {\n      progressMessage += `${field.label}: ${data[field.key]}\\n`;\n    });\n    progressMessage += '\\n';\n  }\n\n  if (pendingFields.length > 0) {\n    progressMessage += '*Still Needed*\\n';\n    pendingFields.forEach(field => {\n      progressMessage += `${field.label}\\n`;\n    });\n    progressMessage += '\\n';\n    progressMessage += `Progress: ${receivedFields.length}/${requiredFields.length} fields\\n\\n`;\n    progressMessage += 'Please provide the remaining information.';\n  }\n}\n\nreturn [{\n  json: {\n    mergedData: data,\n    isComplete: isComplete,\n    receivedFields: receivedFields.map(f => f.key),\n    pendingFields: pendingFields.map(f => f.key),\n    totalRequired: requiredFields.length,\n    totalReceived: receivedFields.length,\n    totalPending: pendingFields.length,\n    progressMessage: progressMessage\n  }\n}];"
+      },
+      "id": "97154df2-436a-482c-9e4c-b6b388b2bead",
+      "name": "Check Completion Status1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "fae6b64d-8d43-40a1-af59-19aac09fae98",
+      "name": "Get Session Data1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1744,
+        304
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6fbd3924-bda4-4348-838a-a1b021882491",
+              "leftValue": "={{ $('Get Existing OT Booking Data').all().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -720,
+        304
+      ],
+      "id": "a5436ef1-e1d4-410e-9b74-4aa8f93cd695",
+      "name": "check if record exists1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "eEwBtj5vudrHCho0",
+          "mode": "list",
+          "cachedResultName": "OT_BOOKING",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/eEwBtj5vudrHCho0"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "information_extracted_till_now": "={{ JSON.stringify($('Merge Session and New OT Data').first().json.mergedData) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "baileys_id",
+              "displayName": "baileys_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "information_extracted_till_now",
+              "displayName": "information_extracted_till_now",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        448
+      ],
+      "id": "dc409f7c-c407-42e2-8046-4901cbdee0c3",
+      "name": "Update row(s)1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "eEwBtj5vudrHCho0",
+          "mode": "list",
+          "cachedResultName": "OT_BOOKING",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/eEwBtj5vudrHCho0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "baileys_id": "={{ $('When Executed by Another Workflow').first().json.baileyId }}",
+            "session_id": "={{ $('Merge Session and New OT Data').first().json.sessionId }}",
+            "information_extracted_till_now": "={{ JSON.stringify($('Merge Session and New OT Data').first().json.mergedData) }}",
+            "workflow_name": "ot_booking"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "baileys_id",
+              "displayName": "baileys_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "information_extracted_till_now",
+              "displayName": "information_extracted_till_now",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7dd32724-e5f7-4c41-9d56-3c04cdf745d1",
+      "name": "Create New Record1",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -496,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "3soY92XxkB7Gw34L"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3e18ce15-fb6d-4eab-bf36-f090b495281d",
+      "name": "Delete Data Table Record1",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        304
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -1232,
+        528
+      ],
+      "id": "e86afed6-a6e9-4c8c-a796-069885ab15c2",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"The OT booking for \" + $('Prepare OT Booking for Sheets').item.json.PATIENT_NAME + \" has been registered in the system for \" + $('Save OT Booking to Sheets').item.json.DATE + \" at \" + $('Save OT Booking to Sheets').item.json[' TIME FROM'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "788933b2-3aa4-46b5-86f8-a90a2d726daa",
+      "name": "Send Final Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1744,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1363190007,
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "249328fa-96df-4e93-a798-bee7e6253407",
+      "name": "Check OT Availability",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        400,
+        208
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the new booking data\nconst newBooking = $('Prepare OT Booking for Sheets').first().json;\n\n// Get all existing bookings\nconst existingBookings = $('Check OT Availability').all();\n\nfunction parseTimeToMinutes(timeStr) {\n  if (!timeStr) return null;\n  timeStr = timeStr.trim().toUpperCase();\n  const match = timeStr.match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/);\n  if (!match) return null;\n  let hours = parseInt(match[1]);\n  const minutes = parseInt(match[2]);\n  const period = match[3];\n  if (period) {\n    if (period === 'PM' && hours !== 12) hours += 12;\n    else if (period === 'AM' && hours === 12) hours = 0;\n  }\n  return hours * 60 + minutes;\n}\n\nfunction timeRangesOverlap(start1, end1, start2, end2) {\n  const s1 = parseTimeToMinutes(start1);\n  const e1 = parseTimeToMinutes(end1);\n  const s2 = parseTimeToMinutes(start2);\n  const e2 = parseTimeToMinutes(end2);\n  if (s1 === null || e1 === null || s2 === null || e2 === null) return false;\n  return s1 < e2 && s2 < e1;\n}\n\nlet hasConflict = false;\nlet conflictDetails = '';\nconst conflicts = [];\n\nfor (const booking of existingBookings) {\n  const existingData = booking.json;\n  const dateMatch = existingData.DATE === newBooking.DATE;\n  const roomMatch = existingData.OT_ROOM_NUMBER === newBooking.OT_ROOM_NUMBER;\n\n  if (dateMatch && roomMatch) {\n    const timeOverlap = timeRangesOverlap(\n      newBooking.TIME_FROM, newBooking.TIME_TO,\n      existingData.TIME_FROM, existingData.TIME_TO\n    );\n    if (timeOverlap) {\n      hasConflict = true;\n      conflicts.push({\n        patientName: existingData.PATIENT_NAME,\n        date: existingData.DATE,\n        timeFrom: existingData.TIME_FROM,\n        timeTo: existingData.TIME_TO,\n        room: existingData.OT_ROOM_NUMBER\n      });\n    }\n  }\n}\n\nif (hasConflict) {\n  conflictDetails = `*OT BOOKING CONFLICT DETECTED*\\n\\nRoom ${newBooking.OT_ROOM_NUMBER} is already booked on ${newBooking.DATE}:\\n\\n`;\n  conflicts.forEach((conflict, index) => {\n    conflictDetails += `${index + 1}. Patient: ${conflict.patientName}\\n`;\n    conflictDetails += `   Time: ${conflict.timeFrom} - ${conflict.timeTo}\\n\\n`;\n  });\n  conflictDetails += `Your requested time: ${newBooking.TIME_FROM} - ${newBooking.TIME_TO}\\n\\n`;\n  conflictDetails += 'Please choose a different time slot or room.';\n} else {\n  conflictDetails = 'No conflicts found. Booking can proceed.';\n}\n\nreturn [{\n  json: {\n    hasConflict: hasConflict,\n    conflictDetails: conflictDetails,\n    newBooking: newBooking,\n    conflictsFound: conflicts.length,\n    conflicts: conflicts\n  }\n}];"
+      },
+      "id": "32b5351d-9a3b-4bda-a3c3-df499c7a5cf7",
+      "name": "Check Time and Room Conflict",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.hasConflict }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5bc56f56-5287-4069-88a5-5d270c5d87b2",
+      "name": "Has Conflict?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        848,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*OT ROOM ALREADY BOOKED*\\n\\n\" + $json.conflictDetails + \"\\n\\nPlease choose a different time slot or room.\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b007ecf6-1b0d-492e-8044-6c23a4a212eb",
+      "name": "Send Conflict Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1072,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 1363190007,
+          "cachedResultName": "OT BOOKING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=1363190007"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CODE": "={{ $('Prepare OT Booking for Sheets').item.json.CODE }}",
+            "Patient Name": "={{ $('Prepare OT Booking for Sheets').item.json.PATIENT_NAME }}",
+            "Surgeon Name ": "={{ $('Prepare OT Booking for Sheets').item.json.SURGEON_NAME }}",
+            "Anaesthetist Name": "={{ $('Prepare OT Booking for Sheets').item.json.ANAESTHETIST_NAME }}",
+            "Special Equipment Required ": "={{ $('Prepare OT Booking for Sheets').item.json.SPECIAL_EQUIPMENT_REQUIRED }}",
+            "Remarks": "={{ $('Prepare OT Booking for Sheets').item.json.REMARKS }}",
+            "OT Type (Elective/Emergency)": "={{ $('Prepare OT Booking for Sheets').item.json.OT_TYPE }}",
+            "OT ROOM NUMBER": "={{ $('Prepare OT Booking for Sheets').item.json.OT_ROOM_NUMBER }}",
+            "DATE": "={{ $('Prepare OT Booking for Sheets').item.json.DATE }}",
+            " TIME FROM": "={{ $('Prepare OT Booking for Sheets').item.json.TIME_FROM }}",
+            "TIME TO": "={{ $('Prepare OT Booking for Sheets').item.json.TIME_TO }}",
+            "ACTIVE": "ACTIVE"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CODE",
+              "displayName": "CODE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Patient Name",
+              "displayName": "Patient Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Surgeon Name ",
+              "displayName": "Surgeon Name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Anaesthetist Name",
+              "displayName": "Anaesthetist Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Special Equipment Required ",
+              "displayName": "Special Equipment Required ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Remarks",
+              "displayName": "Remarks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OT Type (Elective/Emergency)",
+              "displayName": "OT Type (Elective/Emergency)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OT ROOM NUMBER",
+              "displayName": "OT ROOM NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DATE",
+              "displayName": "DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": " TIME FROM",
+              "displayName": " TIME FROM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TIME TO",
+              "displayName": "TIME TO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ACTIVE",
+              "displayName": "ACTIVE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "3bbacde1-ca11-431b-b5c4-4c6a0179749d",
+      "name": "Save OT Booking to Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1072,
+        304
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $('When Executed by Another Workflow').item.json.userMessage }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "CODE",
+              "description": "Unique patient code identifier"
+            },
+            {
+              "name": "PATIENT_NAME",
+              "description": "Full name of the patient"
+            },
+            {
+              "name": "SURGEON_NAME",
+              "description": "Name of the surgeon"
+            },
+            {
+              "name": "ANAESTHETIST_NAME",
+              "description": "Name of the anaesthetist"
+            },
+            {
+              "name": "SPECIAL_EQUIPMENT_REQUIRED",
+              "description": "Special equipment needed - extract equipment name if mentioned, otherwise Yes/No"
+            },
+            {
+              "name": "OT_TYPE",
+              "description": "Must be either Elective or Emergency"
+            },
+            {
+              "name": "OT_ROOM_NUMBER",
+              "description": "OT room number"
+            },
+            {
+              "name": "DATE",
+              "description": "Date of OT booking"
+            },
+            {
+              "name": "TIME_FROM",
+              "description": "Start time of OT"
+            },
+            {
+              "name": "TIME_TO",
+              "description": "End time of OT"
+            },
+            {
+              "name": "REMARKS",
+              "description": "Any additional notes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3408952-94e1-4579-a209-406b6721668f",
+      "name": "Extract OT Booking Data",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -1296,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "eEwBtj5vudrHCho0",
+          "mode": "list",
+          "cachedResultName": "OT_BOOKING",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/eEwBtj5vudrHCho0"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1520,
+        304
+      ],
+      "id": "29c49b39-8d3b-44c7-9472-e5eaf5360b1a",
+      "name": "Get Existing OT Booking Data",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Priority 1: Get from data table (most recent)\nconst allDataTableItems = $('Get Existing OT Booking Data').all();\nconst dataTableRaw = allDataTableItems.length > 0 ? allDataTableItems[0].json?.information_extracted_till_now : undefined;\nconst dataTableData = (typeof dataTableRaw === 'string' ? JSON.parse(dataTableRaw || '{}') : dataTableRaw) || {};\n\n// Priority 2: Fallback to session data\nconst sessionData = $('Get Session Data1').first().json.session_data || {};\nconst existingOTData = dataTableData.PATIENT_NAME ? dataTableData : (sessionData.ot_booking_data || {});\n\n// Get newly extracted data from Information Extractor\nconst extractedData = $('Extract OT Booking Data').first().json.output || {};\n\n// List of invalid/negative values that should be treated as empty\nconst invalidValues = [\n  'not required', 'not provided', 'not available',\n  'no', 'none', 'n/a', 'na', 'nil', ''\n];\n\nconst isValidValue = (value) => {\n  if (!value) return false;\n  return !invalidValues.includes(value.toString().toLowerCase().trim());\n};\n\nconst validateOTType = (value) => {\n  if (!value) return '';\n  const v = value.toString().toLowerCase().trim();\n  if (v === 'elective') return 'Elective';\n  if (v === 'emergency') return 'Emergency';\n  return '';\n};\n\nconst mergeField = (fieldName) => {\n  const newValue = extractedData[fieldName];\n  const existingValue = existingOTData[fieldName];\n\n  if (fieldName === 'OT_TYPE') {\n    const validated = validateOTType(newValue);\n    if (validated) return validated;\n    return existingValue || '';\n  }\n\n  if (isValidValue(newValue)) return newValue.trim();\n  return existingValue || '';\n};\n\nconst mergedData = {\n  CODE: mergeField('CODE'),\n  PATIENT_NAME: mergeField('PATIENT_NAME'),\n  SURGEON_NAME: mergeField('SURGEON_NAME'),\n  ANAESTHETIST_NAME: mergeField('ANAESTHETIST_NAME'),\n  SPECIAL_EQUIPMENT_REQUIRED: mergeField('SPECIAL_EQUIPMENT_REQUIRED'),\n  OT_TYPE: mergeField('OT_TYPE'),\n  OT_ROOM_NUMBER: mergeField('OT_ROOM_NUMBER'),\n  DATE: mergeField('DATE'),\n  TIME_FROM: mergeField('TIME_FROM'),\n  TIME_TO: mergeField('TIME_TO'),\n  REMARKS: mergeField('REMARKS')\n};\n\nreturn [{\n  json: {\n    mergedData: mergedData,\n    sessionId: $('Get Session Data1').first().json.id\n  }\n}];"
+      },
+      "id": "cd7bf8b7-e813-4e18-b216-a200843011eb",
+      "name": "Merge Session and New OT Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -944,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get merged data from previous node\nconst otBookingData = $json.mergedData || {};\n\n// Clean patient name - remove common prefixes\nlet patientName = (otBookingData.PATIENT_NAME || '').trim();\nconst prefixes = ['dr.', 'dr', 'pt.', 'pt', 'mr.', 'mr', 'mrs.', 'mrs', 'miss', 'ms.', 'ms'];\nprefixes.forEach(prefix => {\n  const regex = new RegExp(`^${prefix}\\\\s*`, 'i');\n  patientName = patientName.replace(regex, '');\n});\n\n// Helper function to clean values\nfunction cleanValue(value, defaultValue = '') {\n  if (!value || value.trim() === '' || value === 'N/A' || value === 'None') {\n return defaultValue;\n  }\n  return value;\n}\n\nreturn [{\n  json: {\n CODE: cleanValue(otBookingData.CODE),\n PATIENT_NAME: patientName.toLowerCase(),\n SURGEON_NAME: cleanValue(otBookingData.SURGEON_NAME),\n ANAESTHETIST_NAME: cleanValue(otBookingData.ANAESTHETIST_NAME),\n SPECIAL_EQUIPMENT_REQUIRED: cleanValue(otBookingData.SPECIAL_EQUIPMENT_REQUIRED),\n REMARKS: cleanValue(otBookingData.REMARKS),\n OT_TYPE: cleanValue(otBookingData.OT_TYPE),\n OT_ROOM_NUMBER: cleanValue(otBookingData.OT_ROOM_NUMBER),\n DATE: cleanValue(otBookingData.DATE),\n TIME_FROM: cleanValue(otBookingData.TIME_FROM),\n TIME_TO: cleanValue(otBookingData.TIME_TO)\n  }\n}];"
+      },
+      "id": "681402e9-6a11-48d9-af10-0776b3c56c23",
+      "name": "Prepare OT Booking for Sheets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        208
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Session Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session1": {
+      "main": [
+        [
+          {
+            "node": "Send Final Confirmation1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Final Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Session Progress1": {
+      "main": [
+        [
+          {
+            "node": "Send Progress Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Form Complete?1": {
+      "main": [
+        [
+          {
+            "node": "Prepare OT Booking for Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Session Progress1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Completion Status1": {
+      "main": [
+        [
+          {
+            "node": "Is Form Complete?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Session Data1": {
+      "main": [
+        [
+          {
+            "node": "Get Existing OT Booking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check if record exists1": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Record1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Record1": {
+      "main": [
+        [
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Data Table Record1": {
+      "main": [
+        [
+          {
+            "node": "Delete Session1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract OT Booking Data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check OT Availability": {
+      "main": [
+        [
+          {
+            "node": "Check Time and Room Conflict",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Conflict?": {
+      "main": [
+        [
+          {
+            "node": "Send Conflict Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save OT Booking to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Time and Room Conflict": {
+      "main": [
+        [
+          {
+            "node": "Has Conflict?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save OT Booking to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Delete Data Table Record1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract OT Booking Data": {
+      "main": [
+        [
+          {
+            "node": "Merge Session and New OT Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing OT Booking Data": {
+      "main": [
+        [
+          {
+            "node": "Extract OT Booking Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Session and New OT Data": {
+      "main": [
+        [
+          {
+            "node": "check if record exists1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare OT Booking for Sheets": {
+      "main": [
+        [
+          {
+            "node": "Check OT Availability",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "146664979464299@lid",
+          "sessionId": "8a7a76ea-4801-40ba-a18f-713621f3bda3",
+          "userMessage": "🏥 *OT BOOKING FORM*\n\nPlease fill in the details below:\n\n*1. CODE:* 26261001\n\n*2. Patient Name:* kushal gohel\n\n*3. Surgeon's Name:* gol d roger\n\n*4. Anaesthetist Name:* ace\n\n*5. Special Equipment Required:* no\n\n*6. OT Type:* Elective \n\n*7. ROOM NUMBER:* 101\n\n*8. DATE:* 01/03/2026\n\n*9. TIME:* 3-5 pm\n\n━━━━━━━━━━━━━━━━━━━━",
+          "current_stage": "ot_booking_details",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {
+            "step": "awaiting_patient_name",
+            "workflow": "patient_discharge",
+            "timestamp": "2026-03-01T23:24:13.713+05:30"
+          },
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "",
+          "timestamp": "2026-03-01T17:55:40.941Z",
+          "id": "8a7a76ea-4801-40ba-a18f-713621f3bda3",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "ot_booking",
+          "started_at": "2026-03-01T17:53:58.225+00:00",
+          "last_activity": "2026-03-01T17:54:13.713+00:00",
+          "expires_at": "2026-03-01T18:04:13.713+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

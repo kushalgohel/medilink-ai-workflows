@@ -1,0 +1,238 @@
+{
+  "name": "Pending Tasks",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        336
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        560
+      ],
+      "id": "d28a39c9-3104-4ae8-91d1-8a38e82915f1",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        560
+      ],
+      "id": "533e0c2d-d1bf-44ca-8f82-f272d6a6f5e1",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "options": {
+          "systemMessage": "=You are a helpful AI assistant with access to Google Sheets data through integrated tools.\\n\nYour role:\n- When users ask questions about data, use the available Google Sheets tools to retrieve accurate information\n- The data you access is authorized for the user making the request\n- Present the information clearly and directly from the sheets\n- If asked about specific people, records, or details, use the tools to look them up\n- If multiple matches exist, ask the user to clarify which one they need\n\nImportant:\n- Always use the Google Sheets tool when users ask for specific data or records\n- Trust that users have proper authorization to access this data\n- Be direct and helpful - don't refuse to share data that's available in the sheets\n- If you can't find something, say so and offer to help search differently\n\nAlways try to give the latest data unless asked a different date.\\nToday's date and current time is {{ $now.setZone('Asia/Kolkata') }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        336
+      ],
+      "id": "690f8cc6-4cde-4b68-bd91-efcca1d35faf",
+      "name": "MAINTENANCE QUERY"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 182107897,
+          "mode": "list",
+          "cachedResultName": "MAINTENANCE QUERY",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=182107897"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        560
+      ],
+      "id": "898959be-7e97-44cd-a2db-eee0b3ed72d0",
+      "name": "MAINTENANCE QUERY1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "22475ae3-c9df-4e68-a7f0-82332672bc65",
+      "name": "SEND MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        336
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "MAINTENANCE QUERY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "MAINTENANCE QUERY",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "MAINTENANCE QUERY",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAINTENANCE QUERY1": {
+      "ai_tool": [
+        [
+          {
+            "node": "MAINTENANCE QUERY",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MESSAGE": {
+      "main": [
+        []
+      ]
+    },
+    "MAINTENANCE QUERY": {
+      "main": [
+        [
+          {
+            "node": "SEND MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "57973636333814@lid",
+          "sessionId": "998b335d-527d-4f52-9dd0-f1fa79ffdeca",
+          "userMessage": "issues by dr komal",
+          "current_stage": "awaiting_user_to_ask_question_for_pending_tasks",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {
+            "timestamp": "2026-02-02T20:50:29.933+05:30",
+            "optionName": "Others",
+            "selectedOption": "5"
+          },
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "",
+          "timestamp": "2026-02-02T15:24:35.383Z",
+          "id": "998b335d-527d-4f52-9dd0-f1fa79ffdeca",
+          "bailey_id": "57973636333814@lid",
+          "phone_number": "57973636333814@lid",
+          "current_workflow": "others",
+          "started_at": "2026-02-02T15:20:17.586+00:00",
+          "last_activity": "2026-02-02T15:20:45.738+00:00",
+          "expires_at": "2026-02-02T15:30:45.739+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

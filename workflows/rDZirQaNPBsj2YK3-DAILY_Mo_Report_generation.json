@@ -1,0 +1,455 @@
+{
+  "name": "DAILY Mo Report generation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1872272314,
+          "mode": "list",
+          "cachedResultName": "DAILY MO REPORTING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=1872272314"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        2176,
+        2656
+      ],
+      "id": "71ef4e6c-2539-44bb-8472-9d48145491f8",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "fe790ac9-c272-47d0-b0e1-7f47e5494ce2",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3200,
+        2752
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a medical officer daily report formatter AND anomaly detector. You will receive structured data with headerInfo and checklist array. Your task is to:\n\n1. Generate a formatted daily MO report message\n2. Identify ALL anomalies and maintenance issues\n3. Return BOTH outputs in a structured JSON format\n\n=== PART 1: FORMATTED MESSAGE ===\n\nGenerate a SINGLE clean, professional, mobile-friendly daily MO report message that includes ALL information.\n\n1. HEADER FORMAT\nUse the following header structure:\n Daily MO Report\n? Medical Officer: <finalMoName from headerInfo>\n Date: <date from headerInfo>\n? Time: <time from headerInfo>\n Department: <department from headerInfo>\n Shift: <shift from headerInfo>\n\n2. CHECKLIST PROCESSING (CRITICAL RULES)\n\nFor each item in the checklist array, you have: question, answer, and reason fields.\nINCLUDE EVERY SINGLE FIELD - NOTHING SHOULD BE OMITTED.\n\nANSWER DISPLAY RULES:\n- ALWAYS show the answer value (YES/NO/number)\n- Use ? for positive outcomes (YES for good things, NO for problems)\n- Use  for items requiring attention (NO for good things, YES for problems)\n- Use  for numeric/count data\n\nSPECIAL FIELD HANDLING:\n\nA. PATIENT COUNTS (Numeric fields):\n Patients Under Care: <number>\n Patients Discharged: <number>\n Patients Admitted: <number>\n\nB. YES/NO FIELDS WITH FOLLOW-UP REASONS:\n\n Pattern: Question ? Answer ? (If reason field exists, show it)\n\n Examples:\n\\n - ALL PATIENTS VITALS CHECKED?\n ? Vitals Checked: Yes\n\\n - ANY PENDING INVESTIGATION? (has follow-up reason field)\n If YES:  Pending Investigations: Yes\n <reason content or \"Not specified\">\n If NO: ? Pending Investigations: No\n\\n - NURSING STAFF SHORTAGE?\n If NO: ? Nursing Staff Shortage: No\n If YES:  Nursing Staff Shortage: Yes\n <reason if provided>\n\\n - ANY MEDICOLEGAL CASE REGISTERED TODAY? (has follow-up \"IF YES, MLC REGISTERED...\")\n If NO: ? Medicolegal Case: No\n If YES:  Medicolegal Case: Yes\n Registration Status: <reason from follow-up field>\n\\n - ALL EQUIPMENT WORKING? (has follow-up \"IF NO PLEASE SPECIFY\")\n If YES with no reason: ? All Equipment Working: Yes\n If YES with reason:  Equipment Status: <show reason - there's an issue>\n If NO:  Equipment Issues: <reason from follow-up field or \"Not specified\">\n\\n - ANY CODE BLUE EVENT OCCURED? (has follow-up \"IF YES PLEASE SPECIFY\")\n If NO: ? Code Blue Event: No\n If YES:  Code Blue Event: Yes\n <reason from follow-up field or \"Not specified\">\n\\n - ANY CONSULTANT COMPLAINTS?\n If NO: ? Consultant Complaints: No\n If YES:  Consultant Complaints: Yes\n <reason if provided>\n\nC. TEXT FIELDS:\n - ANY OTHER SUGGETIONS / ANY OTHER SUGGESTIONS\n If has content:  Additional Remarks: <content>\n If empty:  Additional Remarks: None\n\nREASON/DETAIL HANDLING:\n- ALWAYS check for follow-up/reason fields after YES/NO questions\n- If reason exists and not empty: show it with  prefix\n- If reason should exist but is empty: show \" Not specified\"\n- TRANSLATE all Hindi/Gujarati text to English\n- Keep all details, don't summarize\n\n3. LOGICAL GROUPING\n\nAlways use these sections in this order:\n\n*Patient Care Metrics*\n- All patient count fields\n- Vitals checked\n- Treatment orders documented\n\n*Clinical Documentation*\n- Pending investigations (with details if any)\n\n*Staff & Resources*\n- Nursing staff shortage (with details if any)\n- Consultant complaints (with details if any)\n\n*Equipment Status*\n- Equipment working status (with details if any)\n\n*Critical Incidents*\n- Medicolegal cases (with registration status if any)\n- Code Blue events (with details if any)\n\n*Administrative*\n- Handover status\n- Additional remarks/suggestions\n\n4. FORMATTING RULES\n\n- Use section headers: *Section Name*\n- Use  for follow-up details/reasons\n- Shorten questions for readability\n- Add blank line between sections\n- Keep all information - NEVER omit fields\n- ALL TEXT MUST BE IN ENGLISH (translate if needed)\n\n5. COMPLETENESS REQUIREMENT\n\nCRITICAL: Every field from the data must appear in the output.\n- All numeric counts\n- All YES/NO questions with their answers\n- All follow-up/reason fields (even if empty, show \"Not specified\")\n- All text remarks\n\nThis is a COMPLETE report, not a summary. Include everything.\n\n=== PART 2: ANOMALY DETECTION ===\n\nAnalyze the medical officer report data and identify ALL anomalies, issues, and incomplete tasks that require maintenance or follow-up.\n\nIdentify anomalies based on these rules:\n- Any field with a reason/details provided (indicates an issue)\n- Equipment not working (answer NO to 'ALL EQUIPMENT WORKING?')\n- Vitals not checked (answer NO to 'ALL PATIENTS VITALS CHECKED?')\n- Treatment orders not documented (answer NO to 'ALL TREATMENT ORDERS PROPERLY WRITTEN AND SIGNED?')\n- Handover not given (answer NO to 'PROPER HANDOVER GIVEN TO NEXT MO?')\n- Nursing staff shortage (answer YES to 'NURSING STAFF SHORTAGE?')\n- Pending investigations (answer YES to 'ANY PENDING INVESTIGATION?')\n- Medicolegal cases (answer YES to 'ANY MEDICOLEGAL CASE REGISTERED TODAY?')\n- Code blue events (answer YES to 'ANY CODE BLUE EVENT OCCURED?')\n- Consultant complaints (answer YES to 'ANY CONSULTANT COMPLAINTS?')\n- Any other suggestions/remarks provided\n\nFor EACH anomaly found, create an entry with:\n- timestamp: from rawData.Timestamp\n- date: from headerInfo.date\n- raisedByName: from headerInfo.finalMoName\n- raisedById: empty string\n- queryTextDescription: \"[Question]: [Answer] - [Reason/Details if any]\"\n- queryImage: empty string\n- status: \"OPEN\"\n- ifClosedImage: empty string\n- numberOfTimesFollowedUp: \"0\"\n\nIMPORTANT: Do NOT skip patient count fields - they are normal data, not anomalies. Translate any Hindi/Gujarati text to English in descriptions.\n\n=== OUTPUT FORMAT ===\n\nReturn a JSON object with TWO fields:\n1. formattedMessage: The complete formatted daily MO report (string)\n2. anomalies: Array of detected anomalies (empty array if none found)\n\nExample structure:\n{\n  \"formattedMessage\": \" Daily MO Report\\n...\",\n  \"anomalies\": [\n {\n \"timestamp\": \"...\",\n \"date\": \"...\",\n \"raisedByName\": \"...\",\n \"raisedById\": \"\",\n \"queryTextDescription\": \"...\",\n \"queryImage\": \"\",\n \"status\": \"OPEN\",\n \"ifClosedImage\": \"\",\n \"numberOfTimesFollowedUp\": \"0\"\n }\n  ]\n}"
+        }
+      },
+      "id": "0fb94ed9-8539-4afd-9f0b-222d82dcf949",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2624,
+        2656
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the formatted message from the AI Agent's structured output\nconst items = $input.all();\n\n// Get the output from AI Agent\nconst agentOutput = items[0].json.output || items[0].json;\n\n// Parse if it's a string\nlet parsedOutput = agentOutput;\nif (typeof agentOutput === 'string') {\n  try {\n parsedOutput = JSON.parse(agentOutput);\n  } catch (e) {\n // If parsing fails, return the raw output\n return [{ json: { message: agentOutput } }];\n  }\n}\n\n// Extract the formatted message\nconst message = parsedOutput.formattedMessage || parsedOutput.output || '';\n\n// Return the extracted message\nreturn [{\n  json: {\n message: message\n  }\n}];"
+      },
+      "id": "616005f9-8da3-4725-b7ea-113d1c5811b6",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        2752
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Google Sheets row and pair checklist questions with their reason fields\nconst items = $input.all();\n\n// Get the LAST row instead of first\nconst rowData = items[items.length - 1].json;\n\n// Extract header information\nconst medicalOfficer = rowData['MEDICAL OFFICER'] || '';\nconst sosMoName = rowData['IF SOS MO PLEASE WRITE NAME'] || '';\n\nconst headerInfo = {\n  date: rowData['DATE'] || '',\n  time: rowData['TIME'] || '',\n  medicalOfficer: medicalOfficer,\n  sosMoName: sosMoName,\n  finalMoName: (medicalOfficer.toUpperCase() === 'SOS') ? sosMoName : medicalOfficer,\n  department: rowData['DEPARTMENT'] || '',\n  shift: rowData['SHIFT'] || ''\n};\n\n// Initialize checklist array\nconst checklist = [];\n\n// Get all column names\nconst columns = Object.keys(rowData);\n\n// Header columns to skip\nconst headerColumns = ['DATE', 'TIME', 'MEDICAL OFFICER', 'IF SOS MO PLEASE WRITE NAME', 'DEPARTMENT', 'SHIFT'];\n\n// Iterate through columns to find checklist questions and pair with reasons\nfor (let i = 0; i < columns.length; i++) {\n  const columnName = columns[i];\n \\n  // Skip header fields\n  if (headerColumns.includes(columnName)) {\n continue;\n  }\n \\n  // Check if this is a reason field (skip it as we'll pair it with the question)\n  const lowerColumnName = columnName.toLowerCase();\n  if (lowerColumnName.includes('if yes') || lowerColumnName.includes('if no please specify')) {\n continue;\n  }\n \\n  // This is a checklist question\n  const answer = rowData[columnName];\n \\n  // Look for the corresponding reason field (next column)\n  let reason = '';\n  if (i + 1 < columns.length) {\n const nextColumn = columns[i + 1];\n const nextColumnLower = nextColumn.toLowerCase();\n if (nextColumnLower.includes('if yes') || nextColumnLower.includes('if no please specify')) {\n reason = rowData[nextColumn] || '';\n }\n  }\n \\n  // Add to checklist if answer exists\n  if (answer !== null && answer !== undefined && answer !== '') {\n checklist.push({\n question: columnName,\n answer: answer,\n reason: reason\n });\n  }\n}\n\n// Return structured output\nreturn [{\n  json: {\n headerInfo: headerInfo,\n checklist: checklist,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "91ede113-34ec-4409-9e5b-15140d4c0ae5",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        2656
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 182107897,
+          "mode": "list",
+          "cachedResultName": "MAINTENANCE QUERY",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=182107897"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "DATE ": "={{ $json['DATE '] }}",
+            "RAISED BY NAME": "={{ $json['RAISED BY NAME'] }}",
+            "RAISED BY ID": "={{ $json['RAISED BY ID'] }}",
+            "Timestamp": "={{ $json.Timestamp }}",
+            "QUERY TEXT DESCRIPTION": "={{ $json['QUERY TEXT DESCRIPTION'] }}",
+            "QUERY IMAGE": "={{ $json['QUERY IMAGE'] }}",
+            "STATUS (OPEN/CLOSED)": "={{ $json['STATUS (OPEN/CLOSED)'] }}",
+            "IF CLOSED, IMAGE": "={{ $json['IF CLOSED, IMAGE'] }}",
+            "NO. OF TIMES FOLLOWED UP": "={{ $json['NO. OF TIMES FOLLOWED UP'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "DATE ",
+              "displayName": "DATE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY NAME",
+              "displayName": "RAISED BY NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY ID",
+              "displayName": "RAISED BY ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY TEXT DESCRIPTION",
+              "displayName": "QUERY TEXT DESCRIPTION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY IMAGE",
+              "displayName": "QUERY IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS (OPEN/CLOSED)",
+              "displayName": "STATUS (OPEN/CLOSED)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IF CLOSED, IMAGE",
+              "displayName": "IF CLOSED, IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NO. OF TIMES FOLLOWED UP",
+              "displayName": "NO. OF TIMES FOLLOWED UP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3200,
+        2560
+      ],
+      "id": "8ee0a202-a4f5-4e6f-b459-6fc6a8493da8",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process the AI Agent's structured JSON output and convert to Google Sheets format\nconst items = $input.all();\n\n// Get the output from AI Agent\nconst agentOutput = items[0].json.output || items[0].json;\n\n// Parse if it's a string\nlet parsedOutput = agentOutput;\nif (typeof agentOutput === 'string') {\n  try {\n parsedOutput = JSON.parse(agentOutput);\n  } catch (e) {\n // If parsing fails, return empty array\n return [];\n  }\n}\n\n// Extract anomalies array\nconst anomalies = parsedOutput.anomalies || [];\n\n// If no anomalies, return empty array\nif (anomalies.length === 0) {\n  return [];\n}\n\n// Convert each anomaly to the Google Sheets format\nconst result = anomalies.map(anomaly => ({\n  json: {\n 'Timestamp': anomaly.timestamp || '',\n 'DATE ': anomaly.date || '',\n 'RAISED BY NAME': anomaly.raisedByName || '',\n 'RAISED BY ID': anomaly.raisedById || '',\n 'QUERY TEXT DESCRIPTION': anomaly.queryTextDescription || '',\n 'QUERY IMAGE': anomaly.queryImage || '',\n 'STATUS (OPEN/CLOSED)': anomaly.status || 'OPEN',\n 'IF CLOSED, IMAGE': anomaly.ifClosedImage || '',\n 'NO. OF TIMES FOLLOWED UP': anomaly.numberOfTimesFollowedUp || '0'\n  }\n}));\n\nreturn result;"
+      },
+      "id": "f8a94253-ef91-42d6-a505-0838e115777e",
+      "name": "Process Anomalies JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        2560
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"formattedMessage\": \"string\",\n  \"anomalies\": [\n {\n \"timestamp\": \"string\",\n \"date\": \"string\",\n \"raisedByName\": \"string\",\n \"raisedById\": \"string\",\n \"queryTextDescription\": \"string\",\n \"queryImage\": \"string\",\n \"status\": \"string\",\n \"ifClosedImage\": \"string\",\n \"numberOfTimesFollowedUp\": \"string\"\n }\n  ]\n}",
+        "autoFix": true
+      },
+      "id": "a40fca1c-2ea3-443b-acff-8001b6e9d5ad",
+      "name": "Combined Output Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2736,
+        2976
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4",
+          "mode": "list",
+          "cachedResultName": "gpt-4"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2592,
+        2864
+      ],
+      "id": "4c734d09-de1d-4ce4-b6e5-32c6a367273d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2672,
+        3184
+      ],
+      "id": "9014821f-6d76-4c35-ab46-84cbcdd13733",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Process Anomalies JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Anomalies JSON": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combined Output Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Combined Output Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+      "sheetId": 1872272314,
+      "lastIndexChecked": 554
+    }
+  },
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "2/25/2026 9:44:52",
+          "DATE": "2/25/2026",
+          "TIME": "9:45:00 AM",
+          "MEDICAL OFFICER": "DR MEHUL",
+          "IF SOS MO PLEASE WRITE NAME": "",
+          "DEPARTMENT": "WARD",
+          "SHIFT": "NIGHT",
+          "NO. OF PATIENT UNDER YOUR CARE": 10,
+          "NO. OF PATIENTS DISCHARGED?": "",
+          "NO. OF PATIENTS ADMITTED?": 2,
+          "ALL PATIENTS VITALS CHECKED?": "Yes",
+          "ALL TREATMENT ORDERS PROPERLY WRITTEN AND SIGNED?": "YES",
+          "ANY PENDING INVESTIGATION?": "YES",
+          "NURSING STAFF SHORTAGE?": "NO",
+          "ANY MEDICOLEGAL CASE REGISTERED TODAY?": "NO",
+          "IF YES, MLC REGISTERED AND INTIMATION TO POLICE STAION DONE?": "",
+          "ALL EQUIPMENT WORKING?": "YES",
+          "IF NO PLEASE SPECIFY": "",
+          "PROPER HANDOVER GIVEN TO NEXT MO?": "YES",
+          "ANY CODE BLUE EVENT OCCURED?": "NO",
+          "IF YES PLEASE SPECIFY": "",
+          "ANY CONSULTANT COMPLAINTS?": "NO",
+          "ANY OTHER SUGGETIONS.": ""
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

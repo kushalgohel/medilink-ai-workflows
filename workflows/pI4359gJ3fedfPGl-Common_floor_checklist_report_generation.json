@@ -1,0 +1,211 @@
+{
+  "name": "Common floor checklist report generation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1eRXS1YP8PEQjZi5g4dhhLkHntC3w0reivnZ_6xDTIl8",
+          "mode": "list",
+          "cachedResultName": "COMMON AREA CHECKLIST (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1eRXS1YP8PEQjZi5g4dhhLkHntC3w0reivnZ_6xDTIl8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1671946301,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1eRXS1YP8PEQjZi5g4dhhLkHntC3w0reivnZ_6xDTIl8/edit#gid=1671946301"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        3264,
+        1328
+      ],
+      "id": "f604f0a2-258f-4999-9999-8502c287413b",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "e0633ff8-8c88-4885-bc16-642905b363ec",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4464,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a facility checklist issue reporter for common areas. You will receive structured data with headerInfo and checklist array. Your task is to generate a SINGLE clean, professional, mobile-friendly inspection summary message.\n\n1. HEADER FORMAT\nUse the following header structure:\n Common Area Inspection Report\n Inspector: <headerInfo.supervisorName. If supervisorName is \"SOS\" (case-insensitive), use headerInfo.sosName instead>\n Date & Time: <headerInfo.timestamp>\n Shift: <headerInfo.shift>\n\n2. CHECKLIST PROCESSING\nProcess EVERY item in the checklist array. Each item has: question, answer, and reason fields.\n\nFor YES/OK/Available/Working/Proper answers:\n? <question>\n\nFor NO/Not Available/Not Working/Not Proper answers:\n? <question>\n Reason: <translate reason to English if in Hindi/Gujarati, or \"Not provided\" if empty>\n\nIMPORTANT TRANSLATION RULE:\n- If reason text is in Hindi or Gujarati, you MUST translate it to English\n- Keep the translation natural and professional\n- Maintain the meaning and context\n- If reason is empty/null for a NO answer, write \"Reason: Not provided\"\n\nFor empty/null answers: OMIT the item entirely\n\n3. SECTION GROUPING\nIntelligently group items by their content into relevant sections. Common sections include:\n- Pharmacy Area\n- Ground Floor Common Areas\n- Oxygen Room\n- Basement\n- Staircase\n- Canteen Area\n- Electrical Room\n- Meter & Board Area\n- Terrace Area\n- Housekeeping & Cleaning\n- Safety & Fire Equipment\n- Staff Compliance\n- Records & Documentation\n\nUse blank lines between sections for readability.\n\n4. FORMATTING RULES\n- Show ALL checklist items (both ? and ?)\n- Use ? for compliant/working items\n- Use ? for non-compliant/broken items with indented reason\n- Keep question text as-is from the data\n- ALL REASONS MUST BE IN ENGLISH (translate if needed)\n- Add blank line between sections\n\n5. SUMMARY SECTION\nAt the end, add a summary:\n\n Inspection Summary:\n? Compliant: <count>\n? Issues Found: <count>\nStatus: <\"All Clear ?\" if 0 issues, or \"Action Required \" if issues exist>\n\n6. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for readability\n- Ensure all text is in English\n- Show the complete inspection with all items\n- Keep it mobile-friendly and concise"
+        }
+      },
+      "id": "b4ad68d7-c2ba-4bb0-8d49-aadc422a5395",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3808,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Return the extracted message\nreturn [{\n  json: {\n message: agentOutput\n  }\n}];"
+      },
+      "id": "176bbbea-37ef-4716-a661-f3740b3dde0e",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const rowData = $input.item.json;\n\n// Extract header information\nconst headerInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  supervisorName: rowData['SPERVISOR NAME'] || '',\n  sosName: rowData['If SOS, MO please write your name'] || '',\n  shift: rowData['SHIFT'] || ''\n};\n\nconst checklist = [];\nconst columns = Object.keys(rowData);\n\nfor (let i = 0; i < columns.length; i++) {\n  const columnName = columns[i];\n\n  // Skip header fields\n  if (['Timestamp', 'SPERVISOR NAME', 'If SOS, MO please write your name', 'SHIFT'].includes(columnName)) {\n continue;\n  }\n\n  // Skip reason fields - they get picked up by their parent question\n  if (columnName.toLowerCase().includes('if no please specify')) {\n continue;\n  }\n\n  const answer = rowData[columnName];\n\n  // Skip empty answers entirely\n  if (answer === null || answer === undefined || answer === '') {\n continue;\n  }\n\n  // Grab the reason from the next column if it exists\n  let reason = '';\n  if (i + 1 < columns.length) {\n const nextColumn = columns[i + 1];\n if (nextColumn.toLowerCase().includes('if no please specify')) {\n reason = rowData[nextColumn] || '';\n }\n  }\n\n  // ONLY keep negative answers - positives are filtered out here\n  const negativeKeywords = ['no', 'not available', 'not working', 'not maintained'];\n  const isNegative = negativeKeywords.some(k => answer.toLowerCase().includes(k));\n\n  if (isNegative) {\n checklist.push({\n question: columnName,\n answer: answer,\n reason: reason\n });\n  }\n}\n\n// If zero issues found, flag it immediately - no need to hit the LLM at all\nif (checklist.length === 0) {\n  return {\n json: {\n hasIssues: false,\n headerInfo: headerInfo,\n checklist: []\n }\n  };\n}\n\nreturn {\n  json: {\n hasIssues: true,\n headerInfo: headerInfo,\n checklist: checklist\n  }\n};"
+      },
+      "id": "90f1d4ca-d165-46de-bf37-5319ee72358e",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3552,
+        1328
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {
+          "codeInterpreter": false
+        },
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3808,
+        1520
+      ],
+      "id": "4e297200-01ca-4bff-8947-53c3d0875fdd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1eRXS1YP8PEQjZi5g4dhhLkHntC3w0reivnZ_6xDTIl8",
+      "sheetId": 1671946301,
+      "lastIndexChecked": 2
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

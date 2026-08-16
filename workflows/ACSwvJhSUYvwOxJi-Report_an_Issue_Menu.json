@@ -1,0 +1,138 @@
+{
+  "name": "Report an Issue Menu",
+  "nodes": [
+    {
+      "id": "riam-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "riam-send",
+      "name": "SEND REPORT MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*Report an Issue*\n\nPlease select what you'd like to do:\n\n1. Raise a Query\n2. Fix a Query\n\nReply with 1 or 2."
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "riam-update",
+      "name": "UPDATE SESSION",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "report_issue"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "report_issue_menu_sent"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ JSON.stringify({workflow: 'report_issue', step: 'menu_sent', timestamp: $now.toISO()}) }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "SEND REPORT MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND REPORT MENU": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "Asia/Kolkata",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}

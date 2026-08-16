@@ -1,0 +1,232 @@
+{
+  "name": "MAIN SUPERVISOR AUTO GENERATE RESPONSE REPORT",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 954169202,
+          "mode": "list",
+          "cachedResultName": "MAIN SUPERVISOR REPORTING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=954169202"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        272,
+        64
+      ],
+      "id": "188ca8f7-e7d3-49c0-b33a-641fe912a4ea",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "0237f916-f05a-4a64-8295-6a2de6e35700",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1296,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a hospital operations report formatter. You will receive structured data about daily hospital operations. Your task is to generate a SINGLE clean, professional, mobile-friendly daily status report.\n\n1. HEADER FORMAT\n Daily Hospital Status Report\n Branch: <headerInfo.branch>\n Date: <headerInfo.date>\n? Time: <headerInfo.time>\n Shift: <headerInfo.shift>\n\n2. STAFFING SECTION\n STAFFING STATUS\n- Staff Present: <metrics.staffPresent>\n- Absent: <metrics.staffAbsent>\n- Late/Gate Pass: <metrics.lateComing>\n\n3. DEPARTMENT STATUS SECTION\n DEPARTMENT STATUS\n- OPD: <departmentStatus.opd>\n- IPD/ICU: <departmentStatus.ipd>\n- ER/MLC: <departmentStatus.er>\n  <If erDetails exists and is not empty, add on new line: \"  Details: <departmentStatus.erDetails>\">\n\n4. OPERATIONS SECTION\n OPERATIONAL STATUS\n- Housekeeping: <operations.housekeeping>\n- Equipment: <operations.equipment>\n- Medicine/Stock: <operations.stock>\n\n5. FEEDBACK & INCIDENTS SECTION\n FEEDBACK & INCIDENTS\n- Patient Feedback/Improvements: <feedback.improvement>\n- Incidents/Accidents: <feedback.incidents>\n\n6. OVERALL ASSESSMENT\n OVERALL STATUS\nStatus: <feedback.overallStatus>\nSupervisor Remarks: <feedback.remarks>\n\n7. TRANSLATION RULE\n- If ANY text is in Hindi or Gujarati, translate it to English\n- Keep translations natural and professional\n- Maintain meaning and context\n- If a field says \"None\", \"Not specified\", \"N/A\", or is empty, keep it as is\n\n8. FORMATTING RULES\n- Use emojis for section headers\n- Keep sections clearly separated with blank lines\n- Use bullet points (.) for list items\n- Indent sub-details with spaces\n- Keep text concise and scannable\n- ALL TEXT MUST BE IN ENGLISH (translate if needed)\n\n9. SMART FORMATTING\n- If a field contains \"None\", \"N/A\", \"Not specified\", or is empty, show it as-is (don't skip)\n- If a field contains actual information, display it clearly\n- For long text fields (like improvement scope or remarks), preserve full content\n- Highlight critical items (incidents, equipment breakdown, MLC cases) if present\n\n10. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for readability\n- Ensure all text is in English\n- Keep it mobile-friendly and professional\n- Maximum length: 2000 characters (if exceeded, summarize remarks/feedback sections)"
+        }
+      },
+      "id": "b7da4b2f-c1bf-439a-ba3b-be117bb4625b",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        720,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Return the extracted message\nreturn [{\n  json: {\n message: agentOutput\n  }\n}];"
+      },
+      "id": "a7da8fb2-eefa-4ecc-8747-afdfa6e65242",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rowData = items[0].json;\n\n// Extract header information\nconst headerInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  date: rowData['DATE'] || '',\n  time: rowData['TIME'] || '',\n  shift: rowData['SHIFT'] || '',\n  branch: rowData['Hospital Branch / Location'] || '',\n  supervisorName: rowData['SUPERVISOR'] || rowData['Supervisor Remarks / Suggestions'] || 'Unknown'\n};\n\n// Handle staff absence logic\nconst isStaffAbsent = rowData['Any Staff Absent ? '] === 'YES';\nconst staffAbsentDetails = isStaffAbsent ? (rowData['If Yes, Mention Name & Department'] || 'Not specified') : 'None';\n\n// Extract key metrics\nconst metrics = {\n  staffPresent: rowData['Total Staff Present Today'] || 'Not specified',\n  staffAbsent: staffAbsentDetails,\n  lateComing: rowData['Any Late Coming or Gate Pass (MAX : 2hrs)'] || 'None'\n};\n\n// Extract department status\nconst departmentStatus = {\n  opd: rowData['OPD Status'] || 'Not specified',\n  ipd: rowData['IPD / ICU Status'] || 'Not specified',\n  er: rowData['ER Status / MLC Cases ?'] || 'Not specified',\n  erDetails: rowData['If Yes, Brief Details'] || ''\n};\n\n// Extract operational status\nconst operations = {\n  housekeeping: rowData['Housekeeping Status'] || 'Not specified',\n  equipment: rowData['Equipment / Any Breakdown / Demo (if any)'] || 'None',\n  stock: rowData[' Medicine / Store Stock Status'] || 'Not specified'\n};\n\n// Extract feedback and incidents\nconst feedback = {\n  improvement: rowData['If Yes, Mention Details & Action Taken (Department)'] || 'None',\n  incidents: rowData['Any Incident / Accident Reported ?'] || 'None',\n  overallStatus: rowData['Overall Hospital Status Today'] || 'Not specified',\n  remarks: rowData['Supervisor Remarks / Suggestions'] || 'None'\n};\n\n// Return structured output\nreturn [{\n  json: {\n headerInfo: headerInfo,\n metrics: metrics,\n departmentStatus: departmentStatus,\n operations: operations,\n feedback: feedback,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "ebfa31f8-dbdb-4da9-854d-8d3ba2ff16dd",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        288
+      ],
+      "id": "57c50b2e-cae0-4972-89c8-3481e006ef8b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+      "sheetId": 954169202,
+      "lastIndexChecked": 43
+    }
+  },
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "2/21/2026 10:53:11",
+          "DATE": "2/21/2026",
+          "TIME": "10:45:00 AM",
+          "SHIFT": "MORNING",
+          "Hospital Branch / Location": "Medilink Hospital Shyamal",
+          "Total Staff Present Today": 45,
+          "Any Staff Absent ? ": "YES",
+          "If Yes, Mention Name & Department": "Hemlata masi without infrom ",
+          "Any Late Coming or Gate Pass (MAX : 2hrs)": "No",
+          "OPD Status": "Moderate",
+          "IPD / ICU Status": "3 patient at icu",
+          "ER Status / MLC Cases ?": "NO",
+          "If Yes, Brief Details": "",
+          "Housekeeping Status": "Good",
+          "Equipment / Any Breakdown / Demo (if any)": "",
+          "    Medicine / Store Stock Status": "Sufficient",
+          "Scope of Improvement from Patient or from Relatives ": "YES",
+          "If Yes, Mention Details & Action Taken (Department)": "At night there is no attender staff on the 2nd and 3rd floor.",
+          "Any Incident / Accident Reported ?": "No",
+          "Overall Hospital Status Today": "Manageable",
+          "Supervisor Remarks / Suggestions": "Night one hour 8:30 to 9:30 there is only one attender staff in the entire hospital for last 2-3 days."
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": null
+}

@@ -1,0 +1,350 @@
+{
+  "name": "Query Sub Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1488,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('If').item.json.ID }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f098a49d-21a3-4afe-93a0-63ac22abde8c",
+      "name": "Ask the question",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -576,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "awaiting_user_option"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "408b83f6-8633-4d38-aed4-ab549cc9b32b",
+      "name": "Update Session - Keep Alive",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        -192
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 781003493,
+          "mode": "list",
+          "cachedResultName": "PAYMENT SHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=781003493"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $json.bailey_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1264,
+        -48
+      ],
+      "id": "1b24c207-8c5f-4bc5-9554-21b2a4ca7c2b",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "626a99dd-994d-47fa-9714-793506050ee7",
+              "leftValue": "={{ $('Get row(s) in sheet').item.json.ID }}\n",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1056,
+        -48
+      ],
+      "id": "cfa95db3-756b-4138-a515-b543dac683a1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('Get row(s) in sheet').item.json.ID }}"
+            },
+            {
+              "name": "text",
+              "value": "Sorry, this feature isn't available for your account at the moment."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a47b9630-a259-4ef2-afe5-b078e3e0d4d6",
+      "name": "Access denied",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -816,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "2ff32218-5a01-475d-b086-f8f202a24e52",
+      "name": "Delete Session",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -592,
+        32
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    output: \"What would you like to know?\\n\\nPlease select an option:\\n\\n1. Daily Reports (Morning / Noon / Night)\\n2. Pending Tasks - Detailed Status\\n3. Medical Officer Reporting\\n4. Daily Maintenance (Room-Wise)\\n5. Nursing Reporting\\n6. Common Area Checklist\\n7. Admission & Discharge\\n8. Payment\\n9. Maintenance Query\\n\\nReply with a number (1-9).\",\n    userId: $json.baileyId || $json.bailey_id || $('When Executed by Another Workflow').item.json.baileyId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -832,
+        -192
+      ],
+      "id": "ac6470ef-b35f-4009-94f7-af0c315452a9",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the question": {
+      "main": [
+        [
+          {
+            "node": "Update Session - Keep Alive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Access denied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Access denied": {
+      "main": [
+        [
+          {
+            "node": "Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Ask the question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "6567552e-fef9-4c0f-918a-6881a3314514",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "query_maintenance",
+          "current_stage": "option_selected",
+          "session_data": {
+            "timestamp": "2026-01-31T20:35:46.754+05:30",
+            "optionName": "Query Maintenance",
+            "selectedOption": "3"
+          },
+          "started_at": "2026-01-31T15:05:37.307+00:00",
+          "last_activity": "2026-01-31T15:05:46.754+00:00",
+          "expires_at": "2026-01-31T15:15:46.754+00:00",
+          "baileyId": "146664979464299@lid",
+          "sessionId": "6567552e-fef9-4c0f-918a-6881a3314514"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

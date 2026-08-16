@@ -1,0 +1,408 @@
+{
+  "name": "Query Reminder (Morning and Evening)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 4 * * *"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "30 12 * * *"
+            }
+          ]
+        }
+      },
+      "id": "qr-trigger",
+      "name": "SCHEDULE TRIGGER",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "OPEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "qr-get-open",
+      "name": "GET ALL OPEN QUERIES",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "valid-q",
+              "leftValue": "={{ $json.query_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "qr-if-valid",
+      "name": "IF HAS VALID QUERY",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const q = item.json;\n  const text = '. *Query Reminder*\\n\\n Query ID: *' + (q.query_id || 'N/A') + '*\\n Issue: ' + (q.description || 'N/A') + '\\n Location: ' + (q.location || 'N/A') + '\\n Raised by: ' + (q.raised_by_name || 'Unknown') + '\\n Raised: ' + (q.raised_at || 'N/A') + '\\n\\n Status: *OPEN* - Please fix ASAP!';\n  return { json: {\n query_id: q.query_id || '',\n description: q.description || '',\n location: q.location || '',\n raised_by_name: q.raised_by_name || '',\n raised_at: q.raised_at || '',\n image_drive_link: q.image_drive_link || '',\n status: q.status || '',\n reminderText: text,\n imageDriveLink: q.image_drive_link || ''\n  }};\n});"
+      },
+      "id": "qr-build-text",
+      "name": "BUILD REMINDER TEXT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "has-img",
+              "leftValue": "={{ $json.imageDriveLink }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "qr-if-image",
+      "name": "IF HAS IMAGE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map(item => {\n  const q = item.json;\n  const driveLink = String(q.imageDriveLink || '');\n  let fileId = '';\n  const match = driveLink.match(/\\/d\\/([a-zA-Z0-9_-]+)/);\n  if (match) fileId = match[1];\n  return { json: {\n query_id: String(q.query_id || ''),\n description: String(q.description || ''),\n location: String(q.location || ''),\n raised_by_name: String(q.raised_by_name || ''),\n raised_at: String(q.raised_at || ''),\n image_drive_link: String(q.image_drive_link || ''),\n status: String(q.status || ''),\n reminderText: String(q.reminderText || ''),\n imageDriveLink: String(driveLink),\n fileId: String(fileId)\n  }};\n});"
+      },
+      "id": "qr-extract-id",
+      "name": "EXTRACT DRIVE FILE ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.fileId }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "qr-download",
+      "name": "DOWNLOAD FROM DRIVE",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1328,
+        192
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all();\nconst results = [];\nfor (let i = 0; i < items.length; i++) {\n  const q = items[i].json;\n  const binaryData = await this.helpers.getBinaryDataBuffer(i, 'data');\n  const base64Data = binaryData.toString('base64');\n  const mimeType = String(items[i].binary && items[i].binary.data ? items[i].binary.data.mimeType : 'image/jpeg');\n  const isValidImage = mimeType.startsWith('image/');\n  results.push({ json: {\n query_id: String(q.query_id || ''),\n description: String(q.description || ''),\n location: String(q.location || ''),\n raised_by_name: String(q.raised_by_name || ''),\n raised_at: String(q.raised_at || ''),\n image_drive_link: String(q.image_drive_link || ''),\n status: String(q.status || ''),\n reminderText: String(q.reminderText || ''),\n imageDriveLink: String(q.imageDriveLink || ''),\n fileId: String(q.fileId || ''),\n imageBase64: base64Data,\n imageMimeType: mimeType,\n isValidImage: isValidImage\n  }});\n}\nreturn results;"
+      },
+      "id": "qr-to-base64",
+      "name": "CONVERT TO BASE64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363428324237799@g.us\", \"image\": $json.imageBase64, \"mimetype\": $json.imageMimeType, \"text\": $json.reminderText } }}",
+        "options": {}
+      },
+      "id": "qr-send-image",
+      "name": "SEND REMINDER WITH IMAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1760,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363428324237799@g.us\", \"text\": $json.reminderText } }}",
+        "options": {}
+      },
+      "id": "qr-send-text",
+      "name": "SEND REMINDER TEXT ONLY",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1104,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "valid-img-1",
+              "leftValue": "={{ $json.isValidImage }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "75c26adf-1971-457d-91ee-a337e3ea2f7f",
+      "name": "IF VALID IMAGE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        16
+      ]
+    }
+  ],
+  "connections": {
+    "SCHEDULE TRIGGER": {
+      "main": [
+        [
+          {
+            "node": "GET ALL OPEN QUERIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET ALL OPEN QUERIES": {
+      "main": [
+        [
+          {
+            "node": "IF HAS VALID QUERY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF HAS VALID QUERY": {
+      "main": [
+        [
+          {
+            "node": "BUILD REMINDER TEXT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BUILD REMINDER TEXT": {
+      "main": [
+        [
+          {
+            "node": "IF HAS IMAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF HAS IMAGE": {
+      "main": [
+        [
+          {
+            "node": "EXTRACT DRIVE FILE ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND REMINDER TEXT ONLY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXTRACT DRIVE FILE ID": {
+      "main": [
+        [
+          {
+            "node": "DOWNLOAD FROM DRIVE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DOWNLOAD FROM DRIVE": {
+      "main": [
+        [
+          {
+            "node": "CONVERT TO BASE64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CONVERT TO BASE64": {
+      "main": [
+        [
+          {
+            "node": "IF VALID IMAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF VALID IMAGE": {
+      "main": [
+        [
+          {
+            "node": "SEND REMINDER WITH IMAGE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND REMINDER TEXT ONLY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "Asia/Kolkata",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": {
+    "node:SCHEDULE TRIGGER": {
+      "recurrenceRules": [
+        null,
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null,
+        null
+      ]
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": null
+}

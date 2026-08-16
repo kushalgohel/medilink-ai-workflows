@@ -1,0 +1,138 @@
+{
+  "name": "Patient Admission Menu send workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -7376,
+        25712
+      ],
+      "id": "ee6d4505-51ea-4374-9e59-2adc2ad7d5d0",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "*PATIENT ADMISSION FORM*\n\nPlease fill in the details below:\n\n*Patient Unique ID:*\n\n*Patient Name:*\n\n*Admission Date:* (DD-MM-YYYY)\n\n*Doctor Name:*\n\n*Reference:* (Walk-in / Referral / OPD / Emergency / Corporate)\n\n*Room Number:*\n\n*Ward Type:* (ICCU / General Ward / Semi-Special / Single Room / Suite)\n\n*Payment Type:* (Cash / Cashless / Corporate) - Optional\n\n*Mobile Number:* - Optional\n\n*Remarks:* - Optional\n\n--------------------\n\nYou can send all details together or one by one."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bb90e5cb-4535-4eeb-904c-e8ff3f7f994b",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -7152,
+        25712
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "patient_admission"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "patient_admission_details_pending"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"workflow\": \"patient_discharge\", \"step\": \"awaiting_patient_name\", \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -6928,
+        25712
+      ],
+      "id": "6577819c-e91b-41f7-ab08-a19afb26562c",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MENU": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

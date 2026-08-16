@@ -1,0 +1,539 @@
+{
+  "name": "Report Issue Menu Handler",
+  "nodes": [
+    {
+      "id": "rimh-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "rimh-parse",
+      "name": "PARSE MENU CHOICE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const msg = ($json.userMessage || '').trim().replace(/[^0-9]/g, '');\nconst choice = (msg === '1' || msg === '2') ? msg : null;\nreturn [{ json: { ...$json, menuChoice: choice } }];"
+      }
+    },
+    {
+      "id": "rimh-if-valid",
+      "name": "IF VALID CHOICE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "valid-check",
+              "leftValue": "={{ $json.menuChoice }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-send-invalid",
+      "name": "SEND INVALID CHOICE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "Invalid choice. Please reply with:\\n\\n1. to *Raise a Query*\\n2. to *Fix a Query*"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-route",
+      "name": "ROUTE RAISE OR FIX",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        400
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "choice-1",
+                    "leftValue": "={{ $json.menuChoice }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "choice-2",
+                    "leftValue": "={{ $json.menuChoice }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-update-raise",
+      "name": "UPDATE TO RAISE STAGE",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        880,
+        320
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.sessionId || $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "raise_query"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "query_raise_submit"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ JSON.stringify({workflow:'raise_query',step:'description',timestamp:$now.toISO()}) }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes:15}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "rimh-send-desc",
+      "name": "SEND ASK DESCRIPTION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1100,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*Raise a Query*\\n\\nPlease describe the issue and mention the location if possible. You can also attach a photo.\\n\\n(Example: \"AC not working in Room 204, 3rd floor\")"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-read-fixers",
+      "name": "READ AUTHORIZED FIXERS",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        500
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Authorized Fixers"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "id",
+              "lookupValue": "={{ $json.baileyId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "id": "rimh-if-auth",
+      "name": "IF AUTHORIZED",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        500
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "auth-check",
+              "leftValue": "={{ $json.name }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-send-notauth",
+      "name": "SEND NOT AUTHORIZED",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1320,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "You are not authorized to fix queries. Only designated personnel can close queries.\\n\\nYou can raise a query by replying *1*."
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rimh-update-fix",
+      "name": "UPDATE TO FIX STAGE",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        580
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('PARSE MENU CHOICE').item.json.sessionId || $('PARSE MENU CHOICE').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "fix_query"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "query_fix_input"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ JSON.stringify({workflow:'fix_query',step:'input',fixer_id:$('PARSE MENU CHOICE').item.json.baileyId,fixer_name:$json.name,timestamp:$now.toISO()}) }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes:15}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "rimh-send-fix",
+      "name": "SEND ASK QUERY INPUT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1540,
+        580
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*Fix a Query*\\n\\nPlease enter the Query ID (e.g., *Q-001*) or describe the issue to search for it:"
+            }
+          ]
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "PARSE MENU CHOICE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE MENU CHOICE": {
+      "main": [
+        [
+          {
+            "node": "IF VALID CHOICE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF VALID CHOICE": {
+      "main": [
+        [
+          {
+            "node": "ROUTE RAISE OR FIX",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND INVALID CHOICE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROUTE RAISE OR FIX": {
+      "main": [
+        [
+          {
+            "node": "UPDATE TO RAISE STAGE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "READ AUTHORIZED FIXERS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPDATE TO RAISE STAGE": {
+      "main": [
+        [
+          {
+            "node": "SEND ASK DESCRIPTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "READ AUTHORIZED FIXERS": {
+      "main": [
+        [
+          {
+            "node": "IF AUTHORIZED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF AUTHORIZED": {
+      "main": [
+        [
+          {
+            "node": "UPDATE TO FIX STAGE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND NOT AUTHORIZED",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPDATE TO FIX STAGE": {
+      "main": [
+        [
+          {
+            "node": "SEND ASK QUERY INPUT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "Asia/Kolkata",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}

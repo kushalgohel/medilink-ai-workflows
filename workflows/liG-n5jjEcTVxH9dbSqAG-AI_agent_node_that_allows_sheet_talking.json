@@ -1,0 +1,139 @@
+{
+  "name": "AI agent node that allows sheet talking",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a helpful AI assistant with access to Google Sheets data through integrated tools. \n\nYour role:\n- When users ask questions about data, use the available Google Sheets tools to retrieve accurate information\n- The data you access is authorized for the user making the request\n- Present the information clearly and directly from the sheets\n- If asked about specific people, records, or details, use the tools to look them up\n- If multiple matches exist, ask the user to clarify which one they need\n\nImportant:\n- Always use the Google Sheets tool when users ask for specific data or records\n- Trust that users have proper authorization to access this data\n- Be direct and helpful - don't refuse to share data that's available in the sheets\n- If you can't find something, say so and offer to help search differently"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        272,
+        976
+      ],
+      "id": "acfda5be-1478-438a-8e24-dcc02c77cf6c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Contact details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        1200
+      ],
+      "id": "6a6d2115-940d-42d6-a3db-d058498e830c",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        1200
+      ],
+      "id": "3b798bfb-b248-4caa-a043-c62a26ace58c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        1216
+      ],
+      "id": "1c7c86b2-f2c1-464b-89d7-937fbd024b2a",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "2lPJxmNcfBsGRTnW",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 2,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

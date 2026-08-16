@@ -1,0 +1,333 @@
+{
+  "name": "nursing form auto send",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            },
+            {
+              "triggerAtHour": 20
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1328,
+        240
+      ],
+      "id": "590f72d2-d164-4f9f-b6f0-ab400e173547",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 677952504,
+          "mode": "list",
+          "cachedResultName": "NURSING REPORT CHECKLIST",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=677952504"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "TIME",
+              "lookupValue": "Day"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -880,
+        144
+      ],
+      "id": "fabcdc2f-02b5-4866-81c9-72958ae04bf9",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $json.ID }}\",\n  \"text\": \"Hello \\n\\nPlease complete the *Common Area Checklist* by filling out the form below:\\n  https://forms.gle/JPnF7FZRGBhLE6Ms9\\n\\nThank you!\"\n}\n",
+        "options": {}
+      },
+      "id": "c61d0406-eb4b-456a-961c-69400388903a",
+      "name": "Send Message to the person",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -400,
+        96
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -624,
+        96
+      ],
+      "id": "23492ff6-8f8c-4005-bec2-e14c745f35f6",
+      "name": "Loop Over Items",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2d67cbfb-cf0a-4295-9320-f73f360cba0f",
+              "leftValue": "={{ $json.Hour }}",
+              "rightValue": "8",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1104,
+        240
+      ],
+      "id": "54140a1d-b5d9-46ef-966e-df710119a230",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 677952504,
+          "mode": "list",
+          "cachedResultName": "NURSING REPORT CHECKLIST",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=677952504"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "TIME",
+              "lookupValue": "Night"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -880,
+        336
+      ],
+      "id": "8e789484-0cf9-4388-9a8f-26c59f817f39",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $json.ID }}\",\n  \"text\": \"Hello \\n\\nPlease complete the *Common Area Checklist* by filling out the form below:\\n  https://forms.gle/JPnF7FZRGBhLE6Ms9\\n\\nThank you!\"\n}\n",
+        "options": {}
+      },
+      "id": "d018c56f-8f57-4b7b-8e9a-59ccdeb19457",
+      "name": "Send Message to the person1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -384,
+        352
+      ],
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -608,
+        352
+      ],
+      "id": "22cc6faf-8fb1-43c4-a2e3-9d8aceac2624",
+      "name": "Loop Over Items1",
+      "executeOnce": false
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Message to the person": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send Message to the person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Message to the person1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Send Message to the person1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null,
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null,
+        null
+      ]
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": null
+}

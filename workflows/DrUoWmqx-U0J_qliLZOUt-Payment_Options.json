@@ -1,0 +1,156 @@
+{
+  "name": "Payment Options",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d0fdfd48-9c41-468f-b8dd-0ddb387bbc0e",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -288,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "Select the option related to Payment:\n\n1. Deposit - Deposit from patient\n2. Payment - Enterprise level\n\nReply with the number (1 or 2)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f5b7acd7-ef0f-4db0-a227-d68b3d9ef2d2",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -64,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "={{ $json.workflowName }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "payment_options"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"selectedOption\": $json.selectedOption, \"optionName\": $json.optionName, \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        176,
+        0
+      ],
+      "id": "bc359359-7c70-481e-be13-346c5594cdb2",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MENU": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "02b58a87-58de-4274-8de2-920460f70424",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "payment",
+          "current_stage": "option_selected",
+          "session_data": {
+            "timestamp": "2026-02-22T18:33:43.021+05:30",
+            "optionName": "Payment",
+            "selectedOption": "4"
+          },
+          "started_at": "2026-02-22T13:03:29.494+00:00",
+          "last_activity": "2026-02-22T13:03:43.021+00:00",
+          "expires_at": "2026-02-22T13:13:43.021+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

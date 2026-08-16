@@ -1,0 +1,434 @@
+{
+  "name": "PAYMENT auto generated report",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1dWUjzscHAX-jB1AiMhJh3GiUbX7xhOUimYn4pjdAOtk",
+          "mode": "list",
+          "cachedResultName": "PAYMENT REQUEST (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1dWUjzscHAX-jB1AiMhJh3GiUbX7xhOUimYn4pjdAOtk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1818002483,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1dWUjzscHAX-jB1AiMhJh3GiUbX7xhOUimYn4pjdAOtk/edit#gid=1818002483"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        224
+      ],
+      "id": "28ec8b8a-6298-4b9a-88cf-94e08f7db8d4",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a payment approval message formatter. You will receive structured data about payment requests. Your task is to generate a SINGLE clean, professional, mobile-friendly payment notification message.\n\n1. MESSAGE FORMAT\nCreate a clear payment notification with the following structure:\n\n Payment Approval Request\n\n Requested By: <Person Adding Payment>\n Site: <Site>\n Amount: ₹<Amount to be Paid>\n Party Name: <Party Name>\n* Approval Status: <Approval Status>\n Payment Status: <Payments Done>\n\n Remarks: <Remarks if present, otherwise omit this line>\n\n2. FORMATTING RULES\n- Use clear emojis for each field\n- Format currency amounts with ₹ symbol and proper formatting (e.g., ₹10,000)\n- Use proper line breaks for readability\n- Only include Remarks section if remarks are present and not empty\n- Keep the message concise and professional\n\n3. FIELD HANDLING\n- If any field is empty or null, display \"Not provided\"\n- Translate any Hindi/Gujarati text to English\n- Keep all text professional and clear\n\n4. MESSAGE LENGTH CONTROL\n- Maximum total length: 800 characters\n- Keep remarks concise if they are too long\n- Maintain all essential information\n\n5. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for mobile readability\n- Ensure all text is in English"
+        }
+      },
+      "id": "136c25e1-8a26-47ef-abf3-9cd76157b51e",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        464,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "47c6da74-276f-426a-9ba6-c98641f6e378",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        544,
+        448
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Get the imageUrl from the 'Pair Questions with Reasons' node\nconst imageUrl = $('Pair Questions with Reasons').first().json.imageUrl || '';\n\n// Return the extracted message with imageUrl\nreturn [{\n  json: {\n message: agentOutput,\n imageUrl: imageUrl\n  }\n}];"
+      },
+      "id": "676c627e-1224-4ef5-8729-ad11608e720a",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\n// Get the LAST row instead of first\nconst rowData = items[items.length - 1].json;\n\n// Extract payment information from the columns\nconst paymentInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  personAddingPayment: rowData['PERSON ADDING PAYMENT'] || '',\n  site: rowData['SITE'] || '',\n  amountBePaid: rowData['AMOUNT BE PAID'] || '',\n  remarks: rowData['REMARKS'] || '',\n  partyName: rowData['PARTY NAME'] || '',\n  approvalStatus: rowData['APPROVAL STATUS'] || '',\n  paymentsDone: rowData['PAYMENTS DONE'] || ''\n};\n\n// Extract image URL from the bill invoice document column\nconst imageUrl = rowData['BILL INVOICE ANY OTHER DOCUMENT'] || '';\n\n// Return structured output with image URL\nreturn [{\n  json: {\n paymentInfo: paymentInfo,\n imageUrl: imageUrl,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "30077bf3-5233-4b11-918c-9a4f8b83637f",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.fileId }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "a5822569-1f0e-4aff-b1b1-240246a6bec1",
+      "name": "Extract File ID from URL",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1488,
+        208
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Google Drive file ID from URL\nconst items = $input.all();\nconst imageUrl = items[0].json.imageUrl || '';\n\nlet fileId = '';\n\nif (imageUrl) {\n  // Try different Google Drive URL patterns\n\n  // Pattern 1: /d/FILE_ID/ or /d/FILE_ID\n  let match = imageUrl.match(/\\/d\\/([a-zA-Z0-9_-]+)/);\n  if (match) {\n fileId = match[1];\n  }\n\n  // Pattern 2: id=FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n\n  // Pattern 3: /file/d/FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/\\/file\\/d\\/([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n\n  // Pattern 4: /open?id=FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/\\/open\\?id=([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n}\n\nreturn [{\n  json: {\n fileId: fileId,\n imageUrl: imageUrl,\n message: items[0].json.message || ''\n  }\n}];"
+      },
+      "id": "269700ee-4c50-4e14-8745-ee60c06242ff",
+      "name": "Extract File ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Extract Message').item.json.imageUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "275660be-ed95-45bb-9dbf-570a07a60743",
+      "name": "Check If Image Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "120363405281096635@g.us"
+            },
+            {
+              "name": "file",
+              "value": "={{ $json.fileBase64 }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.message }}"
+            },
+            {
+              "name": "mimetype",
+              "value": "={{ $json.mimeType }}"
+            },
+            {
+              "name": "filename",
+              "value": "={{ $json.fileName }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4273d383-6141-4533-bc58-2b9802651bcd",
+      "name": "Send Message with Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "clashHandling": {
+            "values": {
+              "resolveClash": "preferLast"
+            }
+          },
+          "includeUnpaired": false
+        }
+      },
+      "id": "70570e0b-0e76-4f80-bb80-61e4ced2a94e",
+      "name": "Merge Message and Image",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1712,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363405281096635@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "fcf54dd4-3b18-4338-8a69-6617eb599bf9",
+      "name": "Send Message Without Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\n// Get binary data as buffer and convert to base64\nconst binaryData = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst base64Data = binaryData.toString('base64');\n\nreturn [{\n  json: {\n    to: \"120363405281096635@g.us\",\n    message: item.json.message,\n    fileBase64: base64Data,\n    mimeType: item.binary.data.mimeType,\n    fileName: item.binary.data.fileName || 'attachment'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        128
+      ],
+      "id": "6b3dd3a3-68e4-41cc-abb3-4df6dc4a7d6a",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Merge Message and Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check If Image Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract File ID from URL": {
+      "main": [
+        [
+          {
+            "node": "Merge Message and Image",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Extract File ID": {
+      "main": [
+        [
+          {
+            "node": "Extract File ID from URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Image Exists": {
+      "main": [
+        [
+          {
+            "node": "Extract File ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Message Without Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Message and Image": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send Message with Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "binaryMode": "separate"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1dWUjzscHAX-jB1AiMhJh3GiUbX7xhOUimYn4pjdAOtk",
+      "sheetId": 1818002483,
+      "lastIndexChecked": 32
+    }
+  },
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "12/26/2025 10:46:20",
+          "PAYMENT REQUESTER ": "FARHIN",
+          "SITE": "SHYAMAL",
+          "AMOUNT TO BE PAID": 6608,
+          "REMARKS": "Ups card replace ",
+          "BILL INVOICE ANY OTHER DOCUMENT": "https://drive.google.com/open?id=1LF5R3PFjmzhvEwCG4pk3JfDggm0n_Dm6",
+          "Vendor Name": "Kesara power enterprise ",
+          "APPROVAL STATUS": "",
+          "PAYMENTS DONE": ""
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": null
+}

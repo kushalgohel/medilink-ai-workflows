@@ -1,0 +1,157 @@
+{
+  "name": "OT BOOKING WORKFLOW 1",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*OT BOOKING*\n\nSelect an option:\n\n*1. Book OT*\n*2. Cancel Booking*\n\n\n\nReply with 1 or 2."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "550e10ef-d982-4c8e-8e39-9f7f7cc6eb44",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "ot_booking"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "ot_booking_option_send"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"workflow\": \"patient_discharge\", \"step\": \"awaiting_patient_name\", \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        784,
+        352
+      ],
+      "id": "a4f80954-aec0-472b-868c-54f855a54ab3",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MENU": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "ed56fc18-1617-49f5-8bee-22ab45e30ba1",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "others",
+          "current_stage": "option_selected",
+          "session_data": {
+            "timestamp": "2026-03-01T23:13:08.423+05:30",
+            "optionName": "Others",
+            "selectedOption": "5"
+          },
+          "started_at": "2026-03-01T17:43:00+00:00",
+          "last_activity": "2026-03-01T17:43:08.423+00:00",
+          "expires_at": "2026-03-01T17:53:08.423+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

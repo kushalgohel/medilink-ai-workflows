@@ -1,0 +1,494 @@
+{
+  "name": "To save their details",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aeb2eb39-bd6e-4895-8e71-a392e057627f",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        2064,
+        800
+      ],
+      "id": "8e570c7a-661c-41a9-ac66-b2822e9011cc",
+      "name": "Webhook",
+      "webhookId": "aeb2eb39-bd6e-4895-8e71-a392e057627f"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Contact details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "NAME": "={{$json.output['Full Name']}}",
+            "CONTACT NUMBER": "={{ $json.formattedPhoneNumber }}",
+            "POSITION": "={{ $json.output.Position }}",
+            "ID": "={{ $('Webhook').item.json.body.from }}",
+            "WHATSAPP WEB": "={{ $json.whatsappWebId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "NAME",
+              "displayName": "NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CONTACT NUMBER",
+              "displayName": "CONTACT NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "POSITION",
+              "displayName": "POSITION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WHATSAPP WEB",
+              "displayName": "WHATSAPP WEB",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a46c6978-fb60-4171-b898-29ad44d0b061",
+      "name": "Store in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3312,
+        576
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.body.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Full Name",
+              "description": "The person's full name",
+              "required": true
+            },
+            {
+              "name": "Phone Number",
+              "description": "The person's phone number",
+              "required": true
+            },
+            {
+              "name": "Position",
+              "description": "The person's job position or role",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4a2f3d90-feee-41c7-b2d5-34a65b62c2f7",
+      "name": "Extract Contact Information",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        2512,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "model": "groq/compound",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        768
+      ],
+      "id": "89545948-2295-4ebf-a0a4-baa5d2a66871",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.ID }}"
+            },
+            {
+              "name": "text",
+              "value": "Your detail has been successfully saved in my data. "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f27d7350-9097-494f-acad-68754a0d30bd",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3536,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3088,
+        656
+      ],
+      "id": "b2a96195-3973-48b1-89ba-dbf088410f05",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const phoneNumber = $input.item.json.output['Phone Number'].toString().trim();\nlet cleanNumber = phoneNumber.replace(/[^0-9]/g, '');\nif (cleanNumber.startsWith('91')) {\n  cleanNumber = cleanNumber;\n} else {\n  cleanNumber = '91' + cleanNumber;\n}\nconst whatsappWeb = cleanNumber + '@s.whatsapp.net';\nconst formattedPhone = '+' + cleanNumber;\nreturn {\n  ...($input.item.json),\n  formattedPhoneNumber: formattedPhone,\n  whatsappWebId: whatsappWeb\n};"
+      },
+      "id": "62390c9a-da56-4677-b8ee-667d867bf0f0",
+      "name": "Format Phone Number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        656
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.body.from }}",
+              "rightValue": "@lid",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bd7c43cb-15f3-4cf2-9587-d23f6d4fe556",
+      "name": "Check if Group Message",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2288,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $json.body.from, \"text\": \"Please send the details from your mobile phone.\" } }}",
+        "options": {}
+      },
+      "id": "938203bf-534c-4d12-8eb2-ca10d1deeb1e",
+      "name": "Fallback send from mobile",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2576,
+        944
+      ]
+    }
+  ],
+  "connections": {
+    "Store in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Contact Information",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Message to Group": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check if Group Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Group Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Contact Information",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback send from mobile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Contact Information": {
+      "main": [
+        [
+          {
+            "node": "Format Phone Number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Phone Number": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Store in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "medilink-ai.app.n8n.cloud",
+            "user-agent": "axios/1.13.2",
+            "content-length": "1949",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "2401:4900:8fed:91be:840c:fb57:cefa:31e7",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IN",
+            "cf-ray": "9cbc3b74a0a74198-BOM",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "2401:4900:8fed:91be:840c:fb57:cefa:31e7, 172.69.94.154",
+            "x-forwarded-host": "medilink-ai.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-108-67dcdbdbcd-n8szl",
+            "x-is-trusted": "yes",
+            "x-real-ip": "2401:4900:8fed:91be:840c:fb57:cefa:31e7"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "from": "89211151634679@lid",
+            "isGroup": false,
+            "sender": "89211151634679@lid",
+            "groupName": null,
+            "timestamp": 1770733068,
+            "timestampISO": "2026-02-10T14:17:48.000Z",
+            "timestampReadable": "10/2/2026, 7:47:48 pm",
+            "receivedAt": "2026-02-10T14:17:49.033Z",
+            "receivedAtReadable": "10/2/2026, 7:47:49 pm",
+            "text": "Name : Kamal Sathvara\nNumber: 9925515872",
+            "caption": "",
+            "hasMedia": false,
+            "mediaType": null,
+            "mediaBase64": null,
+            "mediaDataUri": null,
+            "mediaSize": null,
+            "mediaMimeType": null,
+            "fileName": null,
+            "isReply": false,
+            "quotedText": null,
+            "quotedSender": null,
+            "rawMessage": {
+              "key": {
+                "remoteJid": "89211151634679@lid",
+                "remoteJidAlt": "919925515872@s.whatsapp.net",
+                "fromMe": false,
+                "id": "A51B4509EE8BAFACE754437529F7EA46",
+                "participant": "",
+                "participantAlt": null,
+                "addressingMode": "lid"
+              },
+              "category": null,
+              "messageTimestamp": 1770733068,
+              "pushName": "Kamal",
+              "broadcast": false,
+              "message": {
+                "extendedTextMessage": {
+                  "endCardTiles": [],
+                  "text": "Name : Kamal Sathvara\nNumber: 9925515872",
+                  "previewType": 0,
+                  "contextInfo": {
+                    "mentionedJid": [],
+                    "groupMentions": [],
+                    "statusAttributions": [],
+                    "entryPointConversionSource": "global_search_new_chat",
+                    "entryPointConversionApp": "whatsapp",
+                    "entryPointConversionDelaySeconds": 126
+                  },
+                  "inviteLinkGroupTypeV2": 0
+                },
+                "messageContextInfo": {
+                  "threadId": [],
+                  "deviceListMetadata": {
+                    "senderKeyIndexes": [],
+                    "recipientKeyIndexes": [],
+                    "senderTimestamp": {
+                      "low": 1770293757,
+                      "high": 0,
+                      "unsigned": true
+                    },
+                    "recipientKeyHash": "MlkKKE5hbWUgOiBLYW1hbCBTYXRodmFyYQpOdW1iZXI6IDk5MjU1MTU4NzJQAIoBJ+oBFmdsb2JhbF9zZWFyY2hfbmV3X2NoYXTyAQh3aGF0c2FwcPgBfugBAJoCPgoYEP2TkswGQgoQ4AL5ZPriqQMYSODrrMwGEAIaIOY1gp2gB0SD9ei9I0ADPlF4RKQxbKy1IwVoBMCeO5eABQUFBQU=",
+                    "recipientTimestamp": {
+                      "low": 1770730976,
+                      "high": 0,
+                      "unsigned": true
+                    }
+                  },
+                  "deviceListMetadataVersion": 2,
+                  "messageSecret": "MlkKKE5hbWUgOiBLYW1hbCBTYXRodmFyYQpOdW1iZXI6IDk5MjU1MTU4NzJQAIoBJ+oBFmdsb2JhbF9zZWFyY2hfbmV3X2NoYXTyAQh3aGF0c2FwcPgBfugBAJoCPgoYEP2TkswGQgoQ4AL5ZPriqQMYSODrrMwGEAIaIOY1gp2gB0SD9ei9I0ADPlF4RKQxbKy1IwVoBMCeO5eABQUFBQU="
+                }
+              },
+              "verifiedBizName": "Kamal"
+            }
+          },
+          "webhookUrl": "https://medilink-ai.app.n8n.cloud/webhook/aeb2eb39-bd6e-4895-8e71-a392e057627f",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

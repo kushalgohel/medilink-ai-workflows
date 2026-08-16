@@ -1,0 +1,146 @@
+{
+  "name": "Daily report Morning",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "276e7818-b89c-4c11-8815-029558a4d4df",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1152,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA",
+          "mode": "list",
+          "cachedResultName": "For All Staff New",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Patient Admission",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        704,
+        96
+      ],
+      "id": "bdb012b5-78f9-42e5-8cad-11efcaa0db3a",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 15
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        96
+      ],
+      "id": "6b553487-3047-409b-b6f7-89fe97092139",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all items from Google Sheets\nconst items = $input.all();\n\n// Get today's date in DD/MM/YYYY format\nconst today = new Date();\nconst todayStr = today.toLocaleDateString('en-GB');\n\n// Initialize counters\nlet totalAdmitted = 0;\nlet wardCounts = {\n  'ICCU': 0,\n  'Single AC': 0,\n  'Suite Room': 0,\n  'General Ward': 0,\n  'Semi Special Ward': 0\n};\nlet newAdmissionsToday = 0;\nlet dischargesToday = 0;\nlet totalCashless = 0;\nlet cashlessDischargesToday = 0;\n\n// Arrays to store patients by ward category\nlet patientsByWard = {\n  'ICCU': [],\n  'Single AC': [],\n  'Suite Room': [],\n  'General Ward': [],\n  'Semi Special Ward': []\n};\n\n// Process each row\nfor (const item of items) {\n  const data = item.json;\n \\n  // Total admitted patients (QUERY = Admission)\n  if (data.QUERY === 'Admission') {\n totalAdmitted++;\n\\n // Count by ward category\n const ward = data['WARD CATEGORY'];\n if (wardCounts.hasOwnProperty(ward)) {\n wardCounts[ward]++;\n patientsByWard[ward].push({\n name: data['PATIENT NAME'] || 'N/A',\n uhid: data['UHID'] || 'N/A',\n date: data['DATE'] || 'N/A'\n });\n }\n  }\n \\n  // New admissions today (DATE = today)\n  if (data.DATE === todayStr) {\n newAdmissionsToday++;\n  }\n \\n  // Discharges today (DISCHARGE DATE = today)\n  if (data['DISCHARGE DATE'] === todayStr) {\n dischargesToday++;\n  }\n \\n  // Total cashless patients (PATIENT TYPE = Cashless)\n  if (data['PATIENT TYPE'] === 'Cashless') {\n totalCashless++;\n\\n // Cashless discharges today\n if (data['DISCHARGE DATE'] === todayStr) {\n cashlessDischargesToday++;\n }\n  }\n}\n\n// Create formatted WhatsApp message\nlet message = ` *DAILY HOSPITAL REPORT*\\n`;\nmessage += ` Date: ${todayStr}\\n\\n`;\n\nmessage += `*SUMMARY METRICS*\\n`;\nmessage += `\\n`;\nmessage += ` Total Admitted: ${totalAdmitted}\\n`;\nmessage += ` New Admissions Today: ${newAdmissionsToday}\\n`;\nmessage += ` Discharges Today: ${dischargesToday}\\n`;\nmessage += ` Total Cashless Patients: ${totalCashless}\\n`;\nmessage += ` Cashless Discharges Today: ${cashlessDischargesToday}\\n\\n`;\n\nmessage += `*WARD OCCUPANCY*\\n`;\nmessage += `\\n`;\nmessage += ` ICCU: ${wardCounts['ICCU']}\\n`;\nmessage += `Single AC: ${wardCounts['Single AC']}\\n`;\nmessage += ` Suite Room: ${wardCounts['Suite Room']}\\n`;\nmessage += ` General Ward: ${wardCounts['General Ward']}\\n`;\nmessage += ` Semi Special Ward: ${wardCounts['Semi Special Ward']}\\n\\n`;\n\n// Add patient details by ward category\nmessage += `*PATIENT DETAILS BY WARD*\\n`;\nmessage += `\\n\\n`;\n\nconst wardOrder = ['ICCU', 'Single AC', 'Suite Room', 'General Ward', 'Semi Special Ward'];\n\nfor (const ward of wardOrder) {\n  if (patientsByWard[ward].length > 0) {\n message += `*${ward}* (${patientsByWard[ward].length})\\n`;\n for (let i = 0; i < patientsByWard[ward].length; i++) {\n const patient = patientsByWard[ward][i];\n message += `${i + 1}. ${patient.name}\\n`;\n message += ` UHID: ${patient.uhid} | Admitted: ${patient.date}\\n`;\n }\n message += `\\n`;\n  }\n}\n\n// Add Medilink AI watermark\nmessage += `\\n`;\nmessage += ` Powered by *Medilink AI*\\n`;\nmessage += `Automated Hospital Management System`;\n\n// Return the formatted message\nreturn [{\n  json: {\n message: message,\n recipientId: '<__PLACEHOLDER_VALUE__WhatsApp Group ID__>',\n totalAdmitted: totalAdmitted,\n newAdmissionsToday: newAdmissionsToday,\n dischargesToday: dischargesToday,\n totalCashless: totalCashless,\n cashlessDischargesToday: cashlessDischargesToday,\n wardCounts: wardCounts,\n reportDate: todayStr\n  }\n}];"
+      },
+      "id": "9c2dfbbb-a519-4bff-822b-8930e067197e",
+      "name": "Calculate Report Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        96
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Calculate Report Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Report Data": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "staticData": {
+    "node:Schedule Trigger": {
+      "recurrenceRules": [
+        null
+      ],
+      "recurrenceRuleSignatures": [
+        null
+      ]
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

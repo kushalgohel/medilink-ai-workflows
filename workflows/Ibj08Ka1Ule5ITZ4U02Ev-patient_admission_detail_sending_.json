@@ -1,0 +1,1195 @@
+{
+  "name": "patient admission detail sending.",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -4352,
+        4384
+      ],
+      "id": "f9feb009-217a-41d5-a75b-0033760d8480",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "120363039084672809@g.us"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*PATIENT ADMISSION RECORDED*\\n\\nCode: \" + $('Prepare Final Data for Sheets1').item.json.CODE + \"\\n\\n*Patient Details*\\nName: \" + $('Prepare Final Data for Sheets1').item.json.PATIENT_NAME + \"\\nDate: \" + $('Prepare Final Data for Sheets1').item.json.DATE + \"\\nTime: \" + $('Prepare Final Data for Sheets1').item.json.TIME + \"\\n\\n*Medical Information*\\nDoctor: \" + $('Prepare Final Data for Sheets1').item.json.CONSULTING_DOCTOR + \"\\nReference: \" + $('Prepare Final Data for Sheets1').item.json.REFERENCE + \"\\n\\n*Room Assignment*\\nRoom: \" + $('Prepare Final Data for Sheets1').item.json.ROOM_NUMBER + \"\\nOT: \" + $('Prepare Final Data for Sheets1').item.json.OT + \"\\nType: \" + $('Prepare Final Data for Sheets1').item.json.PATIENT_TYPE + \"\\n\\n*Payment Information*\\nPayment Amount: \" + $('Prepare Final Data for Sheets1').item.json.PAYMENT_AMOUNT + \"\\n\\n*Contact*\\nMobile: \" + $('Prepare Final Data for Sheets1').item.json.MOBILE_NUMBER + \"\\n\\n*Remarks*\\n\" + $('Prepare Final Data for Sheets1').item.json.REMARKS + \"\\n\\nAdmission successfully logged!\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1befd59-41cc-41b7-b138-e60e90c83d50",
+      "name": "Send Final Confirmation1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -864,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "0b567641-c330-4adf-a08d-13de01b565b4",
+      "name": "Delete Session1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        4384
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CODE ": "={{ $('Prepare Final Data for Sheets1').item.json.CODE }}",
+            "PATIENT NAME": "={{ $('Prepare Final Data for Sheets1').item.json.PATIENT_NAME }}",
+            "QUERY": "={{ $('Prepare Final Data for Sheets1').item.json.QUERY }}",
+            "DATE": "={{ $('Prepare Final Data for Sheets1').item.json.DATE }}",
+            "TIME": "={{ $('Prepare Final Data for Sheets1').item.json.TIME }}",
+            "CONSULTING DOCTOR": "={{ $('Prepare Final Data for Sheets1').item.json.CONSULTING_DOCTOR }}",
+            "REFERENCE": "={{ $('Prepare Final Data for Sheets1').item.json.REFERENCE }}",
+            "ROOM NUMBER": "={{ $('Prepare Final Data for Sheets1').item.json.ROOM_NUMBER }}",
+            "OT": "={{ $('Prepare Final Data for Sheets1').item.json.OT }}",
+            "PATIENT TYPE (Optional)": "={{ $('Prepare Final Data for Sheets1').item.json.PATIENT_TYPE }}",
+            "PAYMENT TILL DATE": "={{ $('Prepare Final Data for Sheets1').item.json.PAYMENT_AMOUNT }}",
+            "MOBILE NUMBER (Optional)": "={{ $('Prepare Final Data for Sheets1').item.json.MOBILE_NUMBER }}",
+            "REMARKS (Optional)": "={{ $('Prepare Final Data for Sheets1').item.json.REMARKS }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CODE ",
+              "displayName": "CODE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PATIENT NAME",
+              "displayName": "PATIENT NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY",
+              "displayName": "QUERY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DATE",
+              "displayName": "DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TIME",
+              "displayName": "TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CONSULTING DOCTOR",
+              "displayName": "CONSULTING DOCTOR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REFERENCE",
+              "displayName": "REFERENCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ROOM NUMBER",
+              "displayName": "ROOM NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "WARD CATEGORY",
+              "displayName": "WARD CATEGORY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "OT",
+              "displayName": "OT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PATIENT TYPE (Optional)",
+              "displayName": "PATIENT TYPE (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PAYMENT TILL DATE",
+              "displayName": "PAYMENT TILL DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MOBILE NUMBER (Optional)",
+              "displayName": "MOBILE NUMBER (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REMARKS (Optional)",
+              "displayName": "REMARKS (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DISCHARGE DAY",
+              "displayName": "DISCHARGE DAY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DISCHARGE TIME",
+              "displayName": "DISCHARGE TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "dc7a3c4e-fef3-457d-bbba-facbfda61811",
+      "name": "Save Complete Admission to Sheets1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1536,
+        4384
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get current Indian time - let toLocaleTimeString handle the IST conversion\nconst now = new Date();\n\nconst time = now.toLocaleTimeString('en-GB', {\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: true,\n  timeZone: 'Asia/Kolkata'\n});\n\nconst todayIST = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' }).split('/').join('-');\n\n// Get merged data from previous node\nconst admissionData = $json.mergedData || {};\n\n// Clean patient name - remove common prefixes\nlet patientName = (admissionData.PATIENT_NAME || '').trim();\nconst prefixes = ['dr.', 'dr', 'pt.', 'pt', 'mr.', 'mr', 'mrs.', 'mrs', 'miss', 'ms.', 'ms'];\nprefixes.forEach(prefix => {\n  const regex = new RegExp(`^${prefix}\\\\s*`, 'i');\n  patientName = patientName.replace(regex, '');\n});\n\nfunction cleanValue(value, defaultValue = '') {\n  if (!value || value.trim() === '' || value === 'N/A' || value === 'None') {\n    return defaultValue;\n  }\n  return value;\n}\n\nreturn [{\n  json: {\n    CODE: cleanValue(admissionData.CODE),\n    PATIENT_NAME: patientName.toLowerCase(),\n    QUERY: 'Admission',\n    DATE: admissionData.ADMISSION_DATE || todayIST,\n    TIME: time,\n    CONSULTING_DOCTOR: cleanValue(admissionData.CONSULTING_DOCTOR),\n    REFERENCE: cleanValue(admissionData.REFERENCE),\n    ROOM_NUMBER: cleanValue(admissionData.ROOM_NUMBER),\n    OT: cleanValue(admissionData.OT),\n    PATIENT_TYPE: cleanValue(admissionData.PATIENT_TYPE),\n    PAYMENT_AMOUNT: cleanValue(admissionData.PAYMENT_AMOUNT),\n    MOBILE_NUMBER: cleanValue(admissionData.MOBILE_NUMBER),\n    REMARKS: cleanValue(admissionData.REMARKS)\n  }\n}];"
+      },
+      "id": "e1ec14ed-35ca-4f08-be1c-003921650dc5",
+      "name": "Prepare Final Data for Sheets1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2208,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('Check Completion Status1').item.json.progressMessage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e7729ed-9c8b-450e-b6bc-a1b29e69b558",
+      "name": "Send Progress Message1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1984,
+        4480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ { admission_data: $json.mergedData } }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "={{ $json.isComplete ? 'patient_admission_complete' : 'patient_admission_details_pending' }}"
+            }
+          ]
+        }
+      },
+      "id": "9b9f0629-d45e-4f06-beee-fc80f47e2eaa",
+      "name": "Update Session Progress1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2208,
+        4480
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.isComplete }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6487a648-d9d2-4607-ab6e-00cd648e9df9",
+      "name": "Is Form Complete?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -2432,
+        4384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get merged data from previous node\nconst inputData = $input.first().json;\nconst data = inputData.mergedData || {};\n\n// Define required fields with friendly names\nconst requiredFields = [\n  { key: \"PATIENT_NAME\", label: \"1. Patient Name\" },\n  { key: \"ADMISSION_DATE\", label: \"2. Admission Date\" },\n  { key: \"CONSULTING_DOCTOR\", label: \"3. Consulting Doctor\" },\n  { key: \"REFERENCE\", label: \"4. Reference Source\" },\n  { key: \"ROOM_NUMBER\", label: \"5. Room Number\" },\n  { key: \"OT\", label: \"6. OT (Yes/No)\" }\n];\n\n// Check which fields are filled and which are pending\nconst receivedFields = [];\nconst pendingFields = [];\n\nrequiredFields.forEach(field => {\n  const value = data[field.key];\n  if (value && typeof value === \"string\" && value.trim() !== \"\" && value !== \"N/A\") {\n    receivedFields.push(field);\n  } else {\n    pendingFields.push(field);\n  }\n});\n\n// Determine if form is complete\nconst isComplete = pendingFields.length === 0;\n\n// Generate progress message\nlet progressMessage = \"\";\n\nif (isComplete) {\n  progressMessage = \"*ALL INFORMATION RECEIVED*\\n\\nProcessing your admission request...\";\n} else {\n  progressMessage = \"*Admission Form Progress*\\n\\n\";\n  \n  if (receivedFields.length > 0) {\n    progressMessage += \"*Received*\\n\";\n    receivedFields.forEach(field => {\n      progressMessage += field.label + \": \" + data[field.key] + \"\\n\";\n    });\n    progressMessage += \"\\n\";\n  }\n  \n  if (pendingFields.length > 0) {\n    progressMessage += \"*Still Needed*\\n\";\n    pendingFields.forEach(field => {\n      progressMessage += field.label + \"\\n\";\n    });\n    progressMessage += \"\\n\";\n    progressMessage += \"Progress: \" + receivedFields.length + \"/\" + requiredFields.length + \" fields\\n\\n\";\n    progressMessage += \"Please provide the remaining information.\";\n  }\n}\n\nreturn [{\n  json: {\n    mergedData: data,\n    isComplete: isComplete,\n    receivedFields: receivedFields.map(f => f.key),\n    pendingFields: pendingFields.map(f => f.key),\n    totalRequired: requiredFields.length,\n    totalReceived: receivedFields.length,\n    totalPending: pendingFields.length,\n    progressMessage: progressMessage\n  }\n}];"
+      },
+      "id": "141a2356-4f40-4440-8462-c5ecbb74b39e",
+      "name": "Check Completion Status1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2656,
+        4384
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Priority 1: Get from data table (most recent)\nconst allDataTableItems = $('Get Existing Admission Data1').all();\nconst dataTableRaw = allDataTableItems.length > 0 ? allDataTableItems[0].json?.information_extracted_till_now : undefined;\nconst dataTableData = (typeof dataTableRaw === 'string' ? JSON.parse(dataTableRaw || '{}') : dataTableRaw) || {};\n\n// Priority 2: Fallback to session data\nconst sessionData = $('Get Session Data1').first().json.session_data || {};\nconst existingAdmissionData = dataTableData.PATIENT_NAME ? dataTableData : (sessionData.admission_data || {});\n\n// Get newly extracted data from Information Extractor\nconst extractedData = $('Extract New Admission Data1').first().json.output || {};\n\n// List of invalid/negative values that should be treated as empty\nconst invalidValues = [\n  'not required',\n  'not provided',\n  'not available',\n  'no',\n  'none',\n  'n/a',\n  'na',\n  'nil',\n  ''\n];\n\n// Helper function to check if value is valid\nconst isValidValue = (value) => {\n  if (!value) return false;\n  const normalizedValue = value.toString().toLowerCase().trim();\n  return !invalidValues.includes(normalizedValue);\n};\n\n// Special validation for OT field - must be Yes or No only\nconst validateOT = (value) => {\n  if (!value) return '';\n  const normalizedValue = value.toString().toLowerCase().trim();\n  if (normalizedValue === 'yes' || normalizedValue === 'y') return 'Yes';\n  if (normalizedValue === 'no' || normalizedValue === 'n') return 'No';\n  return ''; // Invalid OT value\n};\n\n// Special validation for CODE field - must start with '25' or '2526' and be numeric\nconst validateCODE = (value) => {\n  if (!value) return '';\n  const normalizedValue = value.toString().trim();\n  // Check if it starts with '26' or '2627' and is fully numeric\n  if ((normalizedValue.startsWith('26') || normalizedValue.startsWith('2627')) && /^\\d+$/.test(normalizedValue)) {\n return normalizedValue;\n  }\n  return ''; // Invalid CODE value\n};\n\n// Helper function to merge field values\nconst mergeField = (fieldName) => {\n  const newValue = extractedData[fieldName];\n  const existingValue = existingAdmissionData[fieldName];\n\n  // Special handling for CODE field\n  if (fieldName === 'CODE') {\n const validatedCODE = validateCODE(newValue);\n if (validatedCODE) return validatedCODE;\n return existingValue || '';\n  }\n\n  // Special handling for OT field\n  if (fieldName === 'OT') {\n const validatedOT = validateOT(newValue);\n if (validatedOT) return validatedOT;\n return existingValue || '';\n  }\n\n  // If new value is valid, use it\n  if (isValidValue(newValue)) {\n return newValue.trim();\n  }\n\n  // Otherwise, keep existing value (even if empty)\n  return existingValue || '';\n};\n\n// Apply merge logic to all fields (CODE added as first field)\nconst mergedData = {\n  CODE: mergeField('CODE'),\n  PATIENT_NAME: mergeField('PATIENT_NAME'),\n  ADMISSION_DATE: mergeField('ADMISSION_DATE'),\n  CONSULTING_DOCTOR: mergeField('CONSULTING_DOCTOR'),\n  REFERENCE: mergeField('REFERENCE'),\n  ROOM_NUMBER: mergeField('ROOM_NUMBER'),\n  OT: mergeField('OT'),\n  PATIENT_TYPE: mergeField('PATIENT_TYPE'),\n  PAYMENT_AMOUNT: mergeField('PAYMENT_AMOUNT'),\n  MOBILE_NUMBER: mergeField('MOBILE_NUMBER'),\n  REMARKS: mergeField('REMARKS')\n};\n\nreturn [{\n  json: {\n mergedData: mergedData,\n sessionId: $('Get Session Data1').first().json.id\n  }\n}];"
+      },
+      "id": "e243bb1c-4128-4a59-b34c-89e62cfaeda8",
+      "name": "Merge Session and New Data1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3328,
+        4384
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $('When Executed by Another Workflow').item.json.userMessage }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "CODE",
+              "description": "Unique patient code identifier. Format: Financial year (26 or 2627 for 2026-2027) followed by patient number. Examples: 26271000, 2627261000. Extract the complete numeric code exactly as provided in the message."
+            },
+            {
+              "name": "PATIENT_NAME",
+              "description": "Full name of the patient without any prefixes (Dr., Pt., Mr., Mrs.). Just extract the clean name. If user copies a draft message, extract the actual patient name value from it."
+            },
+            {
+              "name": "ADMISSION_DATE",
+              "description": "Date in DD-MM-YYYY format. If user copies a draft template with placeholders like [Date], ignore it and extract only actual dates provided."
+            },
+            {
+              "name": "CONSULTING_DOCTOR",
+              "description": "Name of the consulting doctor. Extract only actual doctor names, not placeholders."
+            },
+            {
+              "name": "REFERENCE",
+              "description": "Source of admission: Walk-in, Referral, OPD, Emergency, or Corporate. Extract only actual values, not template placeholders."
+            },
+            {
+              "name": "ROOM_NUMBER",
+              "description": "Room/bed number assigned to patient. Extract only actual room numbers, not placeholders like [Room Number]."
+            },
+            {
+              "name": "PATIENT_TYPE",
+              "description": "Payment type: Cash, Cashless, or Corporate. Optional field. Extract only actual values."
+            },
+            {
+              "name": "MOBILE_NUMBER",
+              "description": "Contact number. Optional field. Extract only actual phone numbers, not placeholders."
+            },
+            {
+              "name": "REMARKS",
+              "description": "Any additional notes or special instructions. Optional field. Extract only actual remarks, not template text."
+            },
+            {
+              "name": "OT",
+              "description": "CRITICAL: This must be ONLY 'Yes' or 'No'. If user says 'OT done', 'had OT', 'surgery', extract as 'Yes'. If user says 'no OT', 'without OT', extract as 'No'. Required field. Do not extract any other values.",
+              "required": true
+            },
+            {
+              "name": "PAYMENT_AMOUNT",
+              "type": "number",
+              "description": "Payment amount in numbers only. Extract only the numeric value if mentioned (e.g., 50000, 25000). If no amount is mentioned, the output should be 0"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2471fc94-6c78-4f9d-a9a9-23bc8c2f22c9",
+      "name": "Extract New Admission Data1",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -3680,
+        4384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "2414015a-b347-4249-8519-e6c3d352e03f",
+      "name": "Get Session Data1",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -4128,
+        4384
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6fbd3924-bda4-4348-838a-a1b021882491",
+              "leftValue": "={{ $('Get Existing Admission Data1').all().length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3104,
+        4384
+      ],
+      "id": "910c4f8d-0693-40b5-be6c-e5fd8e596861",
+      "name": "check if record exists1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3soY92XxkB7Gw34L",
+          "mode": "list",
+          "cachedResultName": "Patient_admission_information",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/3soY92XxkB7Gw34L"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').first().json.sessionId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "information_extracted_till_now": "={{ JSON.stringify($('Merge Session and New Data1').first().json.mergedData) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "baileys_id",
+              "displayName": "baileys_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "information_extracted_till_now",
+              "displayName": "information_extracted_till_now",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -2880,
+        4528
+      ],
+      "id": "a45f3b3d-3d1b-4d0a-843c-3bf478757e72",
+      "name": "Update row(s)1"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "3soY92XxkB7Gw34L"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "baileys_id": "={{ $('When Executed by Another Workflow').first().json.baileyId }}",
+            "session_id": "={{ $('Merge Session and New Data1').first().json.sessionId }}",
+            "information_extracted_till_now": "={{ JSON.stringify($('Merge Session and New Data1').first().json.mergedData) }}",
+            "workflow_name": "patient_admission"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "baileys_id",
+              "displayName": "baileys_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "information_extracted_till_now",
+              "displayName": "information_extracted_till_now",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "93f13a13-3fda-47d2-ba1a-09dc2e6cdb4f",
+      "name": "Create New Record1",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -2880,
+        4240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "3soY92XxkB7Gw34L"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('Get Session Data1').first().json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4684f7fd-09d2-405e-9494-fa97e99eb7d2",
+      "name": "Delete Data Table Record1",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -1312,
+        4384
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "3soY92XxkB7Gw34L",
+          "mode": "list",
+          "cachedResultName": "Patient_admission_information",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/3soY92XxkB7Gw34L"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "session_id",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -3904,
+        4384
+      ],
+      "id": "d30873e8-896a-4c93-a8d7-f017e93ddde9",
+      "name": "Get Existing Admission Data1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -3600,
+        4608
+      ],
+      "id": "da50cc3d-a131-465e-94b9-6b15d94b85f5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "CODE ",
+              "lookupValue": "={{ $('Prepare Final Data for Sheets1').item.json.CODE }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a295f3ff-fb88-4954-9c00-eb2602cf294d",
+      "name": "Check CODE in Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1984,
+        4288
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Check CODE in Sheets') }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e9420e6-d447-4b19-9be3-58bf7286af52",
+      "name": "CODE Already Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1760,
+        4288
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "*CODE ALREADY EXISTS*\n\nThe patient code {{ $('Prepare Final Data for Sheets1').item.json.CODE }} is already registered in the system.\n\nPlease verify the code and try again with a different code."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e9894869-7042-4149-9abc-4eeffc25d14d",
+      "name": "Send CODE Exists Error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1536,
+        4192
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').first().json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*PATIENT ADMISSION RECORDED*\\n\\nCode: \" + $('Prepare Final Data for Sheets1').item.json.CODE + \"\\nName: \" + $('Prepare Final Data for Sheets1').item.json.PATIENT_NAME + \"\\nRoom: \" + $('Prepare Final Data for Sheets1').item.json.ROOM_NUMBER + \"\\nDoctor: \" + $('Prepare Final Data for Sheets1').item.json.CONSULTING_DOCTOR + \"\\n\\nAdmission successfully logged!\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b2afe1e-27aa-4e9b-9a69-de528f33ecdd",
+      "name": "Send Final Confirmation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -864,
+        4480
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Session Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session1": {
+      "main": [
+        [
+          {
+            "node": "Send Final Confirmation1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Final Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Complete Admission to Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Delete Data Table Record1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Final Data for Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Check CODE in Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Session Progress1": {
+      "main": [
+        [
+          {
+            "node": "Send Progress Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Form Complete?1": {
+      "main": [
+        [
+          {
+            "node": "Prepare Final Data for Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Session Progress1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Completion Status1": {
+      "main": [
+        [
+          {
+            "node": "Is Form Complete?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Session and New Data1": {
+      "main": [
+        [
+          {
+            "node": "check if record exists1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract New Admission Data1": {
+      "main": [
+        [
+          {
+            "node": "Merge Session and New Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Session Data1": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Admission Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check if record exists1": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create New Record1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create New Record1": {
+      "main": [
+        [
+          {
+            "node": "Check Completion Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Data Table Record1": {
+      "main": [
+        [
+          {
+            "node": "Delete Session1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Admission Data1": {
+      "main": [
+        [
+          {
+            "node": "Extract New Admission Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract New Admission Data1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CODE Already Exists?": {
+      "main": [
+        [
+          {
+            "node": "Send CODE Exists Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Complete Admission to Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check CODE in Sheets": {
+      "main": [
+        [
+          {
+            "node": "CODE Already Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "146664979464299@lid",
+          "sessionId": "4a819311-c473-4e7b-bc65-936c25e12616",
+          "userMessage": "26271001\nPriya Mehta\n28-06-2026\nDr. Rajesh Iyer\nOPD\n204\nGeneral ward\nCashless\n9876543210\nFever due to dehydration",
+          "current_stage": "patient_admission_details_pending",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {
+            "step": "awaiting_patient_name",
+            "workflow": "patient_discharge",
+            "timestamp": "2026-06-28T20:34:43.259+05:30"
+          },
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "",
+          "timestamp": "2026-06-28T15:04:48.337Z",
+          "id": "4a819311-c473-4e7b-bc65-936c25e12616",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "patient_admission",
+          "started_at": "2026-06-28T15:04:35.056+00:00",
+          "last_activity": "2026-06-28T15:04:43.26+00:00",
+          "expires_at": "2026-06-28T15:14:43.26+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

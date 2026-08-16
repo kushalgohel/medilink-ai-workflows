@@ -1,0 +1,439 @@
+{
+  "name": "NURSING REPORT GENERATION",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1966232575,
+          "mode": "list",
+          "cachedResultName": "NURSING REPORTING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=1966232575"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        2112,
+        1344
+      ],
+      "id": "d3cad1be-0e06-4279-a5aa-c4a5bf2bd50a",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a nursing report message formatter. You will receive structured data with headerInfo and checklist array. Your task is to generate a SINGLE clean, professional, mobile-friendly nursing report summary message.\n\n1. HEADER FORMAT\nUse headerInfo fields to create the header:\n Nursing Report\n Supervisor: <headerInfo.supervisorName>\n Date: <headerInfo.date>\n? Time: <headerInfo.time>\n Shift: <headerInfo.shift>\n\n2. CHECKLIST PROCESSING\nFor each item in the checklist array, you have: question, answer, and reason fields.\n\nFor YES/Proper/Done/Working answers:\n? <simplified question text>\n\nFor NO/Not Proper/Not Done answers:\n? <simplified question text>\n Reason: <translate reason to English if in Hindi/Gujarati, or \"Not provided\" if empty>\n\nIMPORTANT TRANSLATION RULE:\n- If reason text is in Hindi or Gujarati, you MUST translate it to English\n- Keep the translation natural and professional\n- Maintain the meaning and context\n- If reason is empty/null for a NO answer, write \"Reason: Not provided\"\n\nFor empty/null answers: OMIT the item entirely\n\n3. QUESTION SIMPLIFICATION\nSimplify the question text for readability:\n- \"ALL PATIENTS NURSING CARE PROPER?\" ? \"Patients Nursing Care\"\n- \"FLOOR DRESSING TROLLEY CHECKED AND AUTO CLAVED ?\" ? \"Floor Dressing Trolley (Checked & Autoclaved)\"\n- \"CRASH CART TROLLEY CHECKED FOR REPLACEMENT, EXPIRY AND INSTRUMENT ?\" ? \"Crash Cart Trolley (Replacement, Expiry, Instruments)\"\n- \"BIOMEDICAL WASTEGE SORTED PROPERLY ?\" ? \"Biomedical Waste Sorting\"\n- \"ALL PATIENT CHARGESHEET UPATED TILL DATE?\" ? \"Patient Chargesheet Updated\"\n- \"ALL PATEIENT GIVEN MEDICINE ON TIME?\" ? \"Medicine Given On Time\"\n- \"ALL INSTRUMENT WORKING IN ICU AND WARD?\" ? \"Instruments Working (ICU & Ward)\"\n- \"ALL NURSING STAFF IN UNIFORM?\" ? \"Nursing Staff in Uniform\"\n- \"OVERALL NURSING STATUS\" ? \"Overall Status\"\n\n4. FORMATTING RULES\n- Use clear header with line breaks\n- Use ? for positive items\n- Use ? for negative items with reason on next line indented\n- Keep item names short and clear\n- Add blank line between header and checklist\n- ALL REASONS MUST BE IN ENGLISH (translate if needed)\n\n5. MESSAGE LENGTH CONTROL\n- Maximum total length: 1200 characters\n- If content exceeds limit: Summarize reasons more concisely\n- NEVER remove ? items\n\n6. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for readability\n- Ensure all text is in English"
+        }
+      },
+      "id": "df90be80-d464-4004-93a1-270a6e8e6f93",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        2560,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Get the imageUrl from the 'Pair Questions with Reasons' node\nconst imageUrl = $('Pair Questions with Reasons').first().json.imageUrl || '';\n\n// Return the extracted message with imageUrl\nreturn [{\n  json: {\n message: agentOutput,\n imageUrl: imageUrl\n  }\n}];"
+      },
+      "id": "6f9d847a-fe9d-4760-95e4-5d58029b05c8",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2912,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst rowData = items[0].json;\n\n// Extract header information from nursing report columns\nconst headerInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  date: rowData['DATE'] || '',\n  time: rowData['TIME'] || '',\n  supervisorName: rowData['SUPERVISOR NAME'] || '',\n  shift: rowData['SHIFT'] || ''\n};\n\n// Extract image URL from the upload column\nconst imageUrl = rowData['UPLOAD IMAGE OF FLOOR DRESSING TROLLEY'] || '';\n\n// Initialize checklist array\nconst checklist = [];\n\n// Define nursing checklist questions with their corresponding reason fields\nconst questionPairs = [\n  {\n question: 'ALL PATIENTS NURSING CARE PROPER?',\n reasonField: null\n  },\n  {\n question: 'FLOOR DRESSING TROLLEY CHECKED AND AUTO CLAVED ?',\n reasonField: null\n  },\n  {\n question: 'CRASH CART TROLLEY CHECKED FOR REPLACEMENT, EXPIRY AND INSTRUMENT ?',\n reasonField: null\n  },\n  {\n question: 'BIOMEDICAL WASTEGE SORTED PROPERLY ?',\n reasonField: null\n  },\n  {\n question: 'ALL PATIENT CHARGESHEET UPATED TILL DATE?',\n reasonField: null\n  },\n  {\n question: 'ALL PATEIENT GIVEN MEDICINE ON TIME?',\n reasonField: 'IF NO THEN WHY?'\n  },\n  {\n question: 'ALL INSTRUMENT WORKING IN ICU AND WARD?',\n reasonField: 'IN NO PLEASE SPECIFY THE ISSUE'\n  },\n  {\n question: 'ALL NURSING STAFF IN UNIFORM?',\n reasonField: 'IF NO THEN WHO ALL'\n  }\n];\n\n// Process each question-reason pair\nfor (const pair of questionPairs) {\n  const answer = rowData[pair.question];\n \\n  // Only add if answer exists\n  if (answer !== null && answer !== undefined && answer !== '') {\n let reason = '';\n\\n // Get reason if there's a reason field\n if (pair.reasonField) {\n reason = rowData[pair.reasonField] || '';\n }\n\\n checklist.push({\n question: pair.question,\n answer: answer,\n reason: reason\n });\n  }\n}\n\n// Add overall nursing status if present\nif (rowData['OVERALL NURSING STATUS']) {\n  checklist.push({\n question: 'OVERALL NURSING STATUS',\n answer: rowData['OVERALL NURSING STATUS'],\n reason: ''\n  });\n}\n\n// Return structured output with image URL\nreturn [{\n  json: {\n headerInfo: headerInfo,\n checklist: checklist,\n imageUrl: imageUrl,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "b765a29f-8054-48bd-b8b2-acb0b9136191",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2336,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.fileId }}"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "65862ec9-2249-4ece-aefd-096c18108932",
+      "name": "Extract File ID from URL",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3584,
+        1504
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract Google Drive file ID from URL\nconst items = $input.all();\nconst imageUrl = items[0].json.imageUrl || '';\n\nlet fileId = '';\n\nif (imageUrl) {\n  // Try different Google Drive URL patterns\n \\n  // Pattern 1: /d/FILE_ID/ or /d/FILE_ID\n  let match = imageUrl.match(/\\/d\\/([a-zA-Z0-9_-]+)/);\n  if (match) {\n fileId = match[1];\n  }\n \\n  // Pattern 2: id=FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n \\n  // Pattern 3: /file/d/FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/\\/file\\/d\\/([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n \\n  // Pattern 4: /open?id=FILE_ID\n  if (!fileId) {\n match = imageUrl.match(/\\/open\\?id=([a-zA-Z0-9_-]+)/);\n if (match) {\n fileId = match[1];\n }\n  }\n}\n\nreturn [{\n  json: {\n fileId: fileId,\n imageUrl: imageUrl,\n message: items[0].json.message || ''\n  }\n}];"
+      },
+      "id": "4dd7b88f-b6b9-4b6d-8dfc-aabde19cb84d",
+      "name": "Extract File ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        1504
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Extract Message').item.json.imageUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c1f5c25e-9945-4dbc-94c6-76e1f618fad0",
+      "name": "Check If Image Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3136,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "120363039084672809@g.us"
+            },
+            {
+              "name": "image",
+              "value": "={{ $json.imageBase64 }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.message }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0bfedb19-294b-4134-aa31-ea3d1260eefd",
+      "name": "Send Message with Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4224,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "clashHandling": {
+            "values": {
+              "resolveClash": "preferLast"
+            }
+          },
+          "includeUnpaired": false
+        }
+      },
+      "id": "7d0ce267-267c-4fc2-9145-1cda59ce0ec1",
+      "name": "Merge Message and Image",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        3776,
+        1360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363405281096635@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "f5e540c2-0956-404b-89d8-3fb95b276101",
+      "name": "Send Message Without Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        1680
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\n// Get binary data as buffer and convert to base64\nconst binaryData = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst base64Data = binaryData.toString('base64');\n\nreturn [{\n  json: {\n to: \"120363405281096635@g.us\",\n message: item.json.message,\n imageBase64: base64Data,\n mimeType: item.binary.data.mimeType\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4000,
+        1360
+      ],
+      "id": "8b8d14c9-4b4a-4a7a-9ea8-02cc5d4fca81",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2528,
+        1568
+      ],
+      "id": "987f3fde-0a95-4ca3-b3f1-81e2aa739a2e",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract File ID": {
+      "main": [
+        [
+          {
+            "node": "Extract File ID from URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract File ID from URL": {
+      "main": [
+        [
+          {
+            "node": "Merge Message and Image",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Message and Image": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Merge Message and Image",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check If Image Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check If Image Exists": {
+      "main": [
+        [
+          {
+            "node": "Extract File ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Message Without Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send Message with Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+      "sheetId": 1966232575,
+      "lastIndexChecked": 8
+    }
+  },
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "2/25/2026 9:54:09",
+          "DATE": "2/25/2026",
+          "TIME": "10:00:00 AM",
+          "SUPERVISOR NAME": "SAHIL",
+          "ALL PATIENTS NURSING CARE PROPER ?": "YES",
+          "FLOOR DRESSING TROLLEY CHECKED AND AUTO CLAVED ?": "YES",
+          "UPLOAD IMAGE OF FLOOR DRESSING TROLLEY": "https://drive.google.com/open?id=1N7BM7cgM2mOkbQV5IYZJapFtxWbP9qxY",
+          "CRASH CART TROLLEY CHECKED FOR REPLACEMENT, EXPIRY AND INSTRUMENT ?": "YES",
+          "BIOMEDICAL WASTAGE  SORTED PROPERLY ?": "YES",
+          "ALL PATIENT CHARGESHEET UPATED TILL DATE?": "YES",
+          "ALL PAITENT GIVEN MEDICINE ON TIME?": "YES",
+          "IF NO - REASON": "",
+          "ALL INSTRUMENT WORKING IN ICU AND WARD ?": "YES",
+          "IF NO SPECIFY THE ISSUE": "",
+          "ALL NURSING STAFF IN UNIFORM?": "YES",
+          "IF NO THEN STAFF NAME": "",
+          "OVERALL NURSING STATUS": 4,
+          "SHIFT": "MORNING"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

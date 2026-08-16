@@ -1,0 +1,149 @@
+{
+  "name": "MEDILINK USER OPTION SELECTION",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -3200,
+        -1008
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    output: \"What would you like to know?\\n\\nPlease select an option:\\n\\n1. Daily Reports (Morning / Noon / Night)\\n2. Pending Tasks - Detailed Status\\n3. Medical Officer Reporting\\n4. Daily Maintenance (Room-Wise)\\n5. Nursing Reporting\\n6. Common Area Checklist\\n7. Admission & Discharge\\n8. Payment\\n9. Maintenance Query\\n\\nReply with a number (1-9).\",\n    userId: $json.baileyId || $json.bailey_id || $('When Executed by Another Workflow').item.json.baileyId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2976,
+        -1008
+      ],
+      "id": "09b6d525-f5ad-480f-8624-e6d9128ad6cb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.sessionId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "awaiting_user_option_selection"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "ba1aac63-80f1-4d41-a1c0-5d1d2225449a",
+      "name": "User to select an option",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2560,
+        -1008
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.userId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8e5647c1-f885-4869-ab0b-40dbd869dd43",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2768,
+        -1008
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MENU": {
+      "main": [
+        [
+          {
+            "node": "User to select an option",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}

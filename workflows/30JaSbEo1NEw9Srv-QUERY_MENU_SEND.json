@@ -1,0 +1,157 @@
+{
+  "name": "QUERY MENU SEND",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "73fac75c-d42b-439d-b56f-52ba53b5d550",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "You can register your maintenance related query along with an image (if any) now!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d5a8b48a-fa9b-4234-a978-6cbf700c5509",
+      "name": "SEND MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.current_workflow }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "awaiting_user_query"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"workflow\": \"query_maintenance\", \"step\": \"awaiting_patient_query\", \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        496,
+        0
+      ],
+      "id": "96cd4b52-f508-4e20-a0c3-a72552bf869e",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "SEND MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MESSAGE": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "bee43335-ce17-423b-b75d-af90842f16db",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "query_maintenance",
+          "current_stage": "option_selected",
+          "session_data": {
+            "timestamp": "2026-02-01T15:52:56.028+05:30",
+            "optionName": "Query Maintenance",
+            "selectedOption": "3"
+          },
+          "started_at": "2026-02-01T10:22:46.982+00:00",
+          "last_activity": "2026-02-01T10:22:56.028+00:00",
+          "expires_at": "2026-02-01T10:32:56.028+00:00",
+          "baileyId": "146664979464299@lid",
+          "sessionId": "bee43335-ce17-423b-b75d-af90842f16db"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

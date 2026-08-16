@@ -1,0 +1,156 @@
+{
+  "name": "Patient payment deposit",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*PAYMENT CONFIRMATION*\n\nPlease provide the following details:\n\n *Patient Code:*\n *Amount Paid (Rs.):*\n\nReply with both details in the format shown above."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "916ae211-3537-49b6-a4ed-450e3d72b027",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        528,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('When Executed by Another Workflow').item.json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "={{ $('When Executed by Another Workflow').item.json.current_workflow }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "payment_patient"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"selectedOption\": $json.selectedOption, \"optionName\": $json.optionName, \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        768,
+        352
+      ],
+      "id": "3e75586d-96fc-40d2-b79f-00d4d642e6ef",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MENU": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "id": "173a9b35-4373-4467-83f6-3af8aba4bebe",
+          "bailey_id": "11725663404035@lid",
+          "phone_number": "11725663404035@lid",
+          "current_workflow": "payment",
+          "current_stage": "payment_options",
+          "session_data": {
+            "timestamp": "2026-02-23T11:47:11.482+05:30"
+          },
+          "started_at": "2026-02-23T06:16:51.407+00:00",
+          "last_activity": "2026-02-23T06:17:11.482+00:00",
+          "expires_at": "2026-02-23T06:27:11.482+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

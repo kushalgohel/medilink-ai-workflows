@@ -1,0 +1,761 @@
+{
+  "name": "TRIGGER MESSAGE",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    output: `Welcome to MediLink Support! 🏥\n\nPlease select an option:\n\n1️⃣ Patient Admission\n2️⃣ Patient Discharge\n3️⃣ Query Maintenance\n4️⃣ Payment\n5️⃣ Others\n\nReply with the number (1-5) of your choice.`,\n    userId: $input.first().json.body.from\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1488,
+        1072
+      ],
+      "id": "7bc7c013-d8d8-47c9-ab2e-3529811074a0",
+      "name": "Create Options Menu"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "49caea53-af1e-431c-83fb-0322e1a3ee5e",
+              "leftValue": "={{ $json.body.text.toLowerCase() }}",
+              "rightValue": "hi",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "71e5327f-c774-4b67-9160-854a871859c4",
+              "leftValue": "={{ $json.body.text.toLowerCase() }}",
+              "rightValue": "hey",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "ae487f76-f632-4e92-ad14-d5d187db5b9b",
+              "leftValue": "={{ $json.body.text.toLowerCase() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "3291a5ec-5f52-46ab-a66d-6020e3913a7b",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2000,
+        1216
+      ],
+      "id": "343fd142-6b67-4a29-b7f5-69449c4c8185",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the input data - handle different data structures\nconst inputData = $input.first().json;\nconst userInput = (inputData.body?.text || inputData.text || '').toLowerCase().trim();\n\n// Define keywords for each option with fuzzy matching\nconst optionKeywords = {\n  '1': {\n    number: '1',\n    keywords: ['admission', 'admit', 'admision', 'admition', 'addmission', 'patient admission'],\n    fullName: 'Patient Admission'\n  },\n  '2': {\n    number: '2',\n    keywords: ['discharge', 'discharg', 'dischard', 'dischrage', 'patient discharge'],\n    fullName: 'Patient Discharge'\n  },\n  '3': {\n    number: '3',\n    keywords: ['query', 'maintenance', 'query maintenance', 'querry', 'maintainance', 'maintenence'],\n    fullName: 'Query Maintenance'\n  },\n  '4': {\n    number: '4',\n    keywords: ['payment', 'pay', 'payement', 'paymant', 'payments'],\n    fullName: 'Payment'\n  },\n  '5': {\n    number: '5',\n    keywords: ['others', 'other', 'othres', 'else'],\n    fullName: 'Others'\n  }\n};\n\n// Function to calculate similarity (simple approach)\nfunction isSimilar(input, keyword) {\n  // Exact match\n  if (input === keyword) return true;\n  \n  // Contains keyword\n  if (input.includes(keyword) || keyword.includes(input)) return true;\n  \n  // Check if most characters match (fuzzy matching)\n  if (keyword.length >= 4 && input.length >= 4) {\n    let matches = 0;\n    for (let char of keyword) {\n      if (input.includes(char)) matches++;\n    }\n    // If 70% characters match, consider it similar\n    if (matches / keyword.length >= 0.7) return true;\n  }\n  \n  return false;\n}\n\n// Try to match user input\nlet selectedOption = null;\n\n// First, check if it's a direct number\nif (['1', '2', '3', '4', '5'].includes(userInput)) {\n  selectedOption = userInput;\n}\n\n// If not a number, check keywords\nif (!selectedOption) {\n  for (let [option, data] of Object.entries(optionKeywords)) {\n    for (let keyword of data.keywords) {\n      if (isSimilar(userInput, keyword)) {\n        selectedOption = option;\n        break;\n      }\n    }\n    if (selectedOption) break;\n  }\n}\n\n// Return result\nif (selectedOption) {\n  return [{\n    json: {\n      ...inputData,\n      selectedOption: selectedOption,\n      optionName: optionKeywords[selectedOption].fullName,\n      validSelection: true\n    }\n  }];\n} else {\n  return [{\n    json: {\n      ...inputData,\n      selectedOption: null,\n      validSelection: false,\n      errorMessage: `❌ I couldn't understand your selection. Please choose:\\n\\n1️⃣ Patient Admission\\n2️⃣ Patient Discharge\\n3️⃣ Query Maintenance\\n4️⃣ Payment\\n5️⃣ Others\\n\\nYou can reply with the number (1-5) or the option name.`\n    }\n  }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1808,
+        800
+      ],
+      "id": "d137eb5e-39d1-4ed6-b8e7-952eeb42e5eb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.selectedOption }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c729893b-219a-4ea0-bd8f-183163f2eed1"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d3de60c9-4936-45ee-ab28-80ac150c8582",
+                    "leftValue": "={{ $json.selectedOption }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7de4ae03-e536-4179-832e-20de7f8788fc",
+                    "leftValue": "={{ $json.selectedOption }}",
+                    "rightValue": "3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "380f10b1-9561-43b5-b0a5-06bd92f59afd",
+                    "leftValue": "={{ $json.optionName }}",
+                    "rightValue": "4",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "61782a0f-adda-48c0-beab-6e351cfeb167",
+                    "leftValue": "={{ $json.selectedOption }}",
+                    "rightValue": "5",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -976,
+        736
+      ],
+      "id": "26d65d12-a5ba-4235-a4e0-9838f4ddf448",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YDdJVEN0cobFwtjD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YDdJVEN0cobFwtjD",
+          "cachedResultName": "Patient Admission Sub workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        432
+      ],
+      "id": "2e63f338-8c52-43b4-a128-9ee06e776ffa",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YDdJVEN0cobFwtjD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YDdJVEN0cobFwtjD",
+          "cachedResultName": "Patient Admission Sub workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        592
+      ],
+      "id": "59c60787-6f3a-4b6f-87bc-1013c5bb838d",
+      "name": "Execute Workflow1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YDdJVEN0cobFwtjD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YDdJVEN0cobFwtjD",
+          "cachedResultName": "Patient Admission Sub workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        784
+      ],
+      "id": "5e074b92-3bcf-4360-bc03-d05eee033770",
+      "name": "Execute Workflow2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YDdJVEN0cobFwtjD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YDdJVEN0cobFwtjD",
+          "cachedResultName": "Patient Admission Sub workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        976
+      ],
+      "id": "10fcca4f-7f1d-4d0e-8cb1-c2219ee1ee23",
+      "name": "Execute Workflow3"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SVTrkyvpv1L1LJyO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/SVTrkyvpv1L1LJyO",
+          "cachedResultName": "Query Sub Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -672,
+        1136
+      ],
+      "id": "171385db-1d12-4aa4-ba61-356990a26b40",
+      "name": "Execute Workflow4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aeb2eb39-bd6e-4895-8e71-a392e057627f",
+        "options": {
+          "responseData": "Your query has been registered."
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -3008,
+        944
+      ],
+      "id": "037763fc-f8a1-4f32-9d4c-7f3bed5ebc72",
+      "name": "Webhook",
+      "webhookId": "aeb2eb39-bd6e-4895-8e71-a392e057627f"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://adelia-exertive-climatically.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{$('Webhook').item.json.body.from}}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c8a88a89-1372-4612-a527-fbf816a57868",
+      "name": "Send Welcome Menu",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1296,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://adelia-exertive-climatically.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $('Webhook').item.json.body.from }}\",\n  \"text\": \"Hello and welcome to the Medilink Bot! Can you please send \\\"HI\\\", \\\"HELLO\\\" or \\\"HEY\\\" to chat with the chatbot\"\n}",
+        "options": {}
+      },
+      "id": "35bc2767-012d-4632-95b6-3d1e85144ee5",
+      "name": "Send Invalid Input Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1488,
+        1296
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nconst from = $json.userKey;\n\nstaticData[from] = {\n  state: 'MENU_SENT'\n};\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        1072
+      ],
+      "id": "95ae7552-0dec-4cca-9dd7-8b9a17a3da0b",
+      "name": "SAVE STATE"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nconst from = $json.userKey;\n\nstaticData[from] = {\n  state: 'IDLE'\n};\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        784
+      ],
+      "id": "96ea3f5b-c08a-4cba-a811-febb08bdbe2b",
+      "name": "RESET STATE"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "177d480d-8cd0-4c35-9304-f24288d9fab3",
+              "name": "userKey",
+              "value": "={{ $json.body.from }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2800,
+        944
+      ],
+      "id": "53975ffe-6d91-4b59-b112-b7edd59114f3",
+      "name": "NORMALIZE USER"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nconst from = $json.userKey;\n\n// default state\nconst userState = staticData[from]?.state || 'NEW';\n\nreturn [{\n  json: {\n    ...$json,\n    userState\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2592,
+        944
+      ],
+      "id": "5ee35bfb-a6f8-4625-a396-a44c9f32d120",
+      "name": "GET STATE"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "50b9ccf3-5c88-48b3-a36a-64736a393021",
+              "leftValue": "={{$json.userState}}",
+              "rightValue": "MENU_SENT",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2320,
+        944
+      ],
+      "id": "37ec1605-58a6-4023-943f-725c61ee248e",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "tableId": "active_sessions",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -2144,
+        416
+      ],
+      "id": "cf862781-45f8-4462-a0db-8c1d63414951",
+      "name": "Create a row",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Create Options Menu": {
+      "main": [
+        [
+          {
+            "node": "Send Welcome Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create Options Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Invalid Input Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "NORMALIZE USER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Welcome Menu": {
+      "main": [
+        [
+          {
+            "node": "SAVE STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "RESET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow1": {
+      "main": [
+        [
+          {
+            "node": "RESET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow2": {
+      "main": [
+        [
+          {
+            "node": "RESET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow3": {
+      "main": [
+        [
+          {
+            "node": "RESET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow4": {
+      "main": [
+        [
+          {
+            "node": "RESET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SAVE STATE": {
+      "main": [
+        []
+      ]
+    },
+    "NORMALIZE USER": {
+      "main": [
+        [
+          {
+            "node": "GET STATE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET STATE": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

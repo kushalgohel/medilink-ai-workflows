@@ -1,0 +1,914 @@
+{
+  "name": "Fix Query Handler",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "fqh-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "stage-input",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "query_fix_input",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "stage-notes",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "query_fix_notes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fqh-route",
+      "name": "ROUTE BY STAGE",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = ($json.userMessage || '').trim();\nconst upper = msg.toUpperCase();\nlet isQId = false;\nlet normalizedQId = '';\nif (/^Q-?\\d+$/i.test(upper)) {\n  isQId = true;\n  const num = parseInt(upper.replace(/^Q-?/i, ''));\n  normalizedQId = 'Q-' + String(num).padStart(3, '0');\n} else if (/^\\d{1,4}$/.test(msg) && parseInt(msg) > 0) {\n  isQId = true;\n  normalizedQId = 'Q-' + String(parseInt(msg)).padStart(3, '0');\n}\nreturn [{ json: { ...$json, isQId, normalizedQId } }];"
+      },
+      "id": "fqh-parse-input",
+      "name": "PARSE FIX INPUT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "is-qid",
+              "leftValue": "={{ $json.isQId }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fqh-if-qid",
+      "name": "IF IS Q-ID",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "query_id",
+              "lookupValue": "={{ $json.normalizedQId }}"
+            },
+            {
+              "lookupColumn": "status",
+              "lookupValue": "OPEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fqh-search-id",
+      "name": "SEARCH BY QUERY ID",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        720
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "found-check",
+              "leftValue": "={{ $json.query_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fqh-if-found",
+      "name": "IF QUERY FOUND",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const queryRow = $json;\nconst userData = $('PARSE FIX INPUT').first().json;\nconst sd = userData.session_data || {};\nconst newSd = { ...sd, queryId: queryRow.query_id, raiser_id: queryRow.raised_by_id || '', raiser_name: queryRow.raised_by_name || '', query_description: queryRow.description || '', query_location: queryRow.location || '' };\nreturn [{ json: { ...userData, sessionDataStr: JSON.stringify(newSd), queryId: queryRow.query_id, raiser_id: queryRow.raised_by_id || '', raiser_name: queryRow.raised_by_name || '', query_description: queryRow.description || '', query_location: queryRow.location || '' } }];"
+      },
+      "id": "fqh-save-found",
+      "name": "SAVE FOUND QUERY",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('PARSE FIX INPUT').first().json.bailey_id, \"text\": \"Query *\" + $('PARSE FIX INPUT').first().json.queryInput + \"* was not found or is already closed.\\n\\nPlease check the Query ID and try again, or type *menu* to go back.\" } }}",
+        "options": {}
+      },
+      "id": "fqh-not-found",
+      "name": "SEND QUERY NOT FOUND",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1792,
+        912
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "OPEN"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fqh-get-open",
+      "name": "GET ALL OPEN QUERIES",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        1104
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nconst userData = $('PARSE FIX INPUT').first().json;\nconst userMessage = userData.userMessage || '';\nconst openQueries = allItems.filter(i => i.json && i.json.query_id && i.json.status === 'OPEN');\n\nconst queryList = openQueries.length > 0\n  ? openQueries.map(i => `${i.json.query_id}: ${i.json.description || ''} (Location: ${i.json.location || ''})`).join('\\n')\n  : 'No open queries.';\n\nreturn [{ json: {\n  ...userData,\n  allQueriesJson: JSON.stringify(openQueries.map(i => i.json)),\n  aiMessages: [\n { role: 'system', content: 'You are a hospital maintenance query matcher. A staff member may write in Hindi, Gujarati, or English. Identify which open query their message refers to. Reply with ONLY the query_id (e.g. Q-001) or NONE.' },\n { role: 'user', content: `Staff message: \"${userMessage}\"\\n\\nOpen queries:\\n${queryList}` }\n  ]\n} }];"
+      },
+      "id": "fqh-fuzzy",
+      "name": "FUZZY SEARCH QUERIES",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"model\": \"gpt-4.1-mini\", \"messages\": $json.aiMessages, \"temperature\": 0, \"max_tokens\": 20 } }}",
+        "options": {}
+      },
+      "id": "fqh-if-match",
+      "name": "IF MATCH FOUND",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1344,
+        1104
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const prevData = $('FUZZY SEARCH QUERIES').item.json;\nconst allQueries = JSON.parse(prevData.allQueriesJson || '[]');\nconst aiContent = ($json.choices?.[0]?.message?.content || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');\n\nif (allQueries.length === 0 || aiContent === 'NONE' || !aiContent.match(/^Q-?\\d+$/)) {\n  return [{ json: { ...prevData, matchFound: false, matchedQuery: null } }];\n}\n\nconst normalizedId = aiContent.startsWith('Q-') ? aiContent : 'Q-' + aiContent;\nconst matched = allQueries.find(q => q.query_id === normalizedId || q.query_id === aiContent);\n\nif (!matched) {\n  return [{ json: { ...prevData, matchFound: false, matchedQuery: null } }];\n}\n\nreturn [{ json: { ...prevData, matchFound: true, matchedQuery: matched } }];"
+      },
+      "id": "fqh-save-match",
+      "name": "SAVE MATCHED QUERY",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "match-found",
+              "leftValue": "={{ $json.matchFound }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fqh-update-notes2",
+      "name": "UPDATE TO FIX NOTES STAGE2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('PARSE FIX INPUT').first().json.bailey_id, \"text\": \"No matching open query found for: *\" + $('PARSE FIX INPUT').first().json.userMessage + \"*\\n\\nPlease check the Query ID or description and try again, or type *menu* to go back.\" } }}",
+        "options": {}
+      },
+      "id": "fqh-no-match",
+      "name": "SEND NO MATCH",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2016,
+        1104
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sf = $json;\nconst mq = sf.matchedQuery || {};\nconst sd = sf.session_data || {};\n\nconst queryId = sf.queryId || mq.query_id || sd.queryId || '';\nconst raiser_id = sf.raiser_id || mq.raised_by_id || sd.raiser_id || '';\nconst raiser_name = sf.raiser_name || mq.raised_by_name || sd.raiser_name || '';\nconst query_description = sf.query_description || mq.description || sd.query_description || '';\nconst query_location = sf.query_location || mq.location || sd.query_location || '';\n\nconst bailey_id  = sf.baileyId  || sf.bailey_id  || '';\nconst fixer_name = sf.pushName  || 'Staff';\n\nconst normalizedMatchedQuery = mq.query_id ? mq : {\n  query_id: queryId,\n  raised_by_id: raiser_id,\n  raised_by_name: raiser_name,\n  description: query_description,\n  location: query_location\n};\n\nreturn [{ json: { ...sf, queryId, raiser_id, raiser_name, query_description, query_location, bailey_id, fixer_name, fixNotes: '', matchedQuery: normalizedMatchedQuery } }];"
+      },
+      "id": "fqh-get-fix-data",
+      "name": "GET FIX DATA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query_id": "={{ $json.matchedQuery.query_id }}",
+            "status": "FIXED",
+            "fixed_by_id": "={{ $json.bailey_id }}",
+            "fixed_by_name": "={{ $json.fixer_name }}",
+            "fixed_at": "={{ $now.toISO() }}",
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "query_id"
+          ],
+          "schema": [
+            {
+              "id": "query_id",
+              "displayName": "query_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "raised_by_id",
+              "displayName": "raised_by_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "raised_by_name",
+              "displayName": "raised_by_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "raised_at",
+              "displayName": "raised_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "floor",
+              "displayName": "floor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "room",
+              "displayName": "room",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "asset",
+              "displayName": "asset",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "image_drive_link",
+              "displayName": "image_drive_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fixed_by_id",
+              "displayName": "fixed_by_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fixed_by_name",
+              "displayName": "fixed_by_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fixed_at",
+              "displayName": "fixed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fix_notes",
+              "displayName": "fix_notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "fqh-update-sheet",
+      "name": "UPDATE QUERY STATUS",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2240,
+        720
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('GET FIX DATA').item.json.bailey_id, \"text\": \"*Your Query Has Been Fixed!*\\n\\nQuery ID: *\" + $('GET FIX DATA').item.json.normalizedQId + \"*\\nIssue: \" + $('GET FIX DATA').item.json.query_description + \"\\nLocation: \" + $('GET FIX DATA').item.json.query_location + \"\\n\\nFixed by: \" + $('GET FIX DATA').item.json.fixer_name + \"\\n\\nStatus: *\" + $('UPDATE QUERY STATUS').item.json.status + \"*\" } }}",
+        "options": {}
+      },
+      "id": "fqh-notify-raiser",
+      "name": "NOTIFY RAISER",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2464,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": \"*Query Fixed*\\n\\nQuery ID: *\" + $('GET FIX DATA').item.json.normalizedQId + \"*\\nIssue: \" + $('GET FIX DATA').item.json.query_description + \"\\nLocation: \" + $('GET FIX DATA').item.json.query_location + \"\\n\\nFixed by: \" + $('GET FIX DATA').item.json.fixer_name + \"\\n\\nStatus: *\" + $('UPDATE QUERY STATUS').item.json.status + \"*\" } }}",
+        "options": {}
+      },
+      "id": "fqh-notify-group",
+      "name": "NOTIFY GROUP FIX",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2688,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('GET FIX DATA').first().json.bailey_id || $('PARSE FIX INPUT').first().json.bailey_id, \"text\": \"*Query Marked as Fixed!*\\n\\nQuery ID: \" + $('GET FIX DATA').first().json.queryId + \"\\nIssue: \" + $('GET FIX DATA').first().json.query_description + \"\\n\\nStatus: *\" + $('UPDATE QUERY STATUS').item.json.status + \"*\\n\\n*Thank you for resolving this query!*\\n\\nType *menu* to return to the main menu.\" } }}",
+        "options": {}
+      },
+      "id": "fqh-send-confirm",
+      "name": "SEND FIX CONFIRMATION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2912,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Execute Workflow Trigger').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "fqh-reset",
+      "name": "RESET SESSION FIX",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3136,
+        720
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "ROUTE BY STAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROUTE BY STAGE": {
+      "main": [
+        [
+          {
+            "node": "PARSE FIX INPUT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE FIX INPUT": {
+      "main": [
+        [
+          {
+            "node": "IF IS Q-ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF IS Q-ID": {
+      "main": [
+        [
+          {
+            "node": "SEARCH BY QUERY ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "GET ALL OPEN QUERIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEARCH BY QUERY ID": {
+      "main": [
+        [
+          {
+            "node": "IF QUERY FOUND",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF QUERY FOUND": {
+      "main": [
+        [
+          {
+            "node": "SAVE FOUND QUERY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND QUERY NOT FOUND",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SAVE FOUND QUERY": {
+      "main": [
+        [
+          {
+            "node": "GET FIX DATA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET ALL OPEN QUERIES": {
+      "main": [
+        [
+          {
+            "node": "FUZZY SEARCH QUERIES",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FUZZY SEARCH QUERIES": {
+      "main": [
+        [
+          {
+            "node": "IF MATCH FOUND",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF MATCH FOUND": {
+      "main": [
+        [
+          {
+            "node": "SAVE MATCHED QUERY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SAVE MATCHED QUERY": {
+      "main": [
+        [
+          {
+            "node": "UPDATE TO FIX NOTES STAGE2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPDATE TO FIX NOTES STAGE2": {
+      "main": [
+        [
+          {
+            "node": "GET FIX DATA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND NO MATCH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET FIX DATA": {
+      "main": [
+        [
+          {
+            "node": "UPDATE QUERY STATUS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPDATE QUERY STATUS": {
+      "main": [
+        [
+          {
+            "node": "NOTIFY RAISER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NOTIFY RAISER": {
+      "main": [
+        [
+          {
+            "node": "NOTIFY GROUP FIX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NOTIFY GROUP FIX": {
+      "main": [
+        [
+          {
+            "node": "SEND FIX CONFIRMATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND FIX CONFIRMATION": {
+      "main": [
+        [
+          {
+            "node": "RESET SESSION FIX",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "Asia/Kolkata",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {
+    "Execute Workflow Trigger": [
+      {
+        "json": {
+          "id": "7a0ce62d-6b6a-404b-b9e5-64be1c4f6247",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "fix_query",
+          "current_stage": "query_fix_input",
+          "session_data": "{\"workflow\":\"fix_query\",\"step\":\"input\",\"fixer_id\":\"146664979464299@lid\",\"fixer_name\":\"Kushal Vikas Gohel\",\"timestamp\":\"2026-06-28T23:26:51.881+05:30\"}",
+          "started_at": "2026-06-28T17:56:43.622+00:00",
+          "last_activity": "2026-06-28T17:56:51.882+00:00",
+          "expires_at": "2026-06-28T18:11:51.883+00:00",
+          "baileyId": "146664979464299@lid",
+          "pushName": "",
+          "sessionId": "7a0ce62d-6b6a-404b-b9e5-64be1c4f6247",
+          "userMessage": "Q-007",
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "timestamp": "2026-06-28T17:56:55.420Z"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

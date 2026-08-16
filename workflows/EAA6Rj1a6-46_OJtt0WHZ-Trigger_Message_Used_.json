@@ -1,0 +1,4885 @@
+{
+  "name": "Trigger Message Used.",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aeb2eb39-bd6e-4895-8e71-a392e057627f",
+        "options": {
+          "responseData": "Your query has been registered."
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9d0d311a-56fb-450d-8fa4-047b5a2f405b",
+      "name": "Webhook",
+      "webhookId": "aeb2eb39-bd6e-4895-8e71-a392e057627f"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "177d480d-8cd0-4c35-9304-f24288d9fab3",
+              "name": "baileyId",
+              "value": "={{ $json.body.isGroup ? $json.body.sender : $json.body.from }}",
+              "type": "string"
+            },
+            {
+              "id": "phone-number",
+              "name": "phoneNumber",
+              "value": "={{ $json.body.isGroup ? $json.body.sender : $json.body.from }}",
+              "type": "string"
+            },
+            {
+              "id": "user-message",
+              "name": "userMessage",
+              "value": "={{ $json.body.text || $json.body.caption || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-1",
+              "name": "hasMedia",
+              "value": "={{ $json.body.hasMedia }}",
+              "type": "boolean"
+            },
+            {
+              "id": "id-2",
+              "name": "mediaType",
+              "value": "={{ $json.body.mediaType }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "mediaBase64",
+              "value": "={{ $json.body.mediaBase64 }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "mediaDataUri",
+              "value": "={{ $json.body.mediaDataUri }}",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "mediaMimeType",
+              "value": "={{ $json.body.mediaMimeType }}",
+              "type": "string"
+            },
+            {
+              "id": "id-6",
+              "name": "mediaSize",
+              "value": "={{ $json.body.mediaSize }}",
+              "type": "number"
+            },
+            {
+              "id": "id-7",
+              "name": "caption",
+              "value": "={{ $json.body.caption }}",
+              "type": "string"
+            },
+            {
+              "id": "reply-to",
+              "name": "replyTo",
+              "value": "={{ $json.body.from }}",
+              "type": "string"
+            },
+            {
+              "id": "pushName-field",
+              "name": "pushName",
+              "value": "={{ $json.body.pushName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        0
+      ],
+      "id": "7e26e2b4-9613-4ad4-8296-7e91774df149",
+      "name": "NORMALIZE USER"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "active_sessions",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "bailey_id",
+              "condition": "eq",
+              "keyValue": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        560,
+        0
+      ],
+      "id": "58753e19-7931-4ee6-b7c7-bd10cc56d92e",
+      "name": "GET ACTIVE SESSION",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "session-exists",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "63ba4361-1df2-4319-a276-89717bdb1c3f",
+      "name": "CHECK SESSION EXISTS"
+    },
+    {
+      "parameters": {
+        "amount": 15
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        -176
+      ],
+      "id": "58f5cbd6-8646-494b-a58d-1f70fcedf917",
+      "name": "WAIT FOR MEDIA UPLOAD",
+      "webhookId": "24a67b84-c9cd-42af-99be-baed7c180c14"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "is-greeting",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim().replace(/[^a-z]/g, '').replace(/(.)\\1+/g, '$1') }}",
+              "rightValue": "hi",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "is-greeting-2",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim().replace(/[^a-z]/g, '').replace(/(.)\\1+/g, '$1') }}",
+              "rightValue": "hey",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "is-greeting-3",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim().replace(/[^a-z]/g, '').replace(/(.)\\1+/g, '$1') }}",
+              "rightValue": "hello",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        288
+      ],
+      "id": "d93083a6-c0b2-4a18-8c87-f5208b8b9c85",
+      "name": "CHECK IS GREETING"
+    },
+    {
+      "parameters": {
+        "tableId": "active_sessions",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "bailey_id",
+              "fieldValue": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            },
+            {
+              "fieldId": "phone_number",
+              "fieldValue": "={{ $('NORMALIZE USER').item.json.phoneNumber }}"
+            },
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "main_menu"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "menu_sent"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"menuSent\": true, \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "started_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        288
+      ],
+      "id": "c2720656-f77a-434f-9ab7-59f9242e0e2d",
+      "name": "CREATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    output: \"Welcome to MediLink Support!\\n\\nHow can we assist you today? Please choose an option below:\\n\\n1. Patient Admission\\n2. Patient Discharge\\n3. Query & Maintenance\\n4. Payment / Deposit\\n5. OT Booking\\n6. Others\\n7. Report an Issue\\n\\nSimply reply with a number (1-7) to get started.\",\n    userId: $('NORMALIZE USER').item.json.baileyId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        288
+      ],
+      "id": "5c8f134a-4f4c-4053-b843-1e6f1d30eb27",
+      "name": "CREATE MENU"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.userId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1998923f-2e2a-414c-8f8f-1df19cd649ec",
+      "name": "SEND MENU",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1872,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sessionData = $input.first().json;\nconst userInput = ($('NORMALIZE USER').item.json.userMessage || '').toLowerCase().trim();\nconst normalizedInput = userInput.replace(/[^a-z0-9\\s]/g, '').replace(/\\s+/g, ' ');\nconst optionKeywords = {\n  '1': { number: '1', keywords: ['admission', 'admit', 'admision', 'addmission', 'patient admission', 'admit patient'], fullName: 'Patient Admission', workflowName: 'patient_admission' },\n  '2': { number: '2', keywords: ['discharge', 'discharg', 'dischard', 'dischrage', 'patient discharge', 'release'], fullName: 'Patient Discharge', workflowName: 'patient_discharge' },\n  '3': { number: '3', keywords: ['query', 'maintenance', 'query maintenance', 'querry', 'maintainance', 'maintenence', 'question', 'query and maintenance'], fullName: 'Query & Maintenance', workflowName: 'query_maintenance' },\n  '4': { number: '4', keywords: ['payment', 'pay', 'payement', 'paymant', 'payments', 'bill', 'billing', 'deposit', 'payment deposit'], fullName: 'Payment / Deposit', workflowName: 'payment' },\n  '5': { number: '5', keywords: ['ot', 'ot booking', 'operation', 'operation theatre', 'theatre', 'surgery', 'surgical', 'book ot', 'ot book'], fullName: 'OT Booking', workflowName: 'ot_booking' },\n  '6': { number: '6', keywords: ['others', 'other', 'othres', 'else', 'different', 'something else'], fullName: 'Others', workflowName: 'others' },\n  '7': { number: '7', keywords: ['report', 'issue', 'report an issue', 'raise issue', 'report issue', 'problem', 'complaint', 'raise a query', 'fix a query', 'raise query'], fullName: 'Report an Issue', workflowName: 'report_issue' }\n};\nfunction levenshtein(a, b) {\n  const matrix = [];\n  for (let i = 0; i <= b.length; i++) { matrix[i] = [i]; }\n  for (let j = 0; j <= a.length; j++) { matrix[0][j] = j; }\n  for (let i = 1; i <= b.length; i++) {\n for (let j = 1; j <= a.length; j++) {\n if (b.charAt(i-1) === a.charAt(j-1)) { matrix[i][j] = matrix[i-1][j-1]; }\n else { matrix[i][j] = Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1); }\n }\n  }\n  return matrix[b.length][a.length];\n}\nfunction isSimilar(input, keyword) {\n  if (input === keyword) return true;\n  if (input.includes(keyword) || keyword.includes(input)) return true;\n  if (keyword.length >= 4 && Math.abs(input.length - keyword.length) <= 2 && levenshtein(input, keyword) <= 2) return true;\n  if (keyword.length >= 4 && input.length >= 4) {\n let matches = 0;\n for (let char of keyword) { if (input.includes(char)) matches++; }\n if (matches / keyword.length >= 0.7) return true;\n  }\n  return false;\n}\nlet selectedOption = null;\nif (['1','2','3','4','5','6','7'].includes(normalizedInput)) { selectedOption = normalizedInput; }\nif (!selectedOption) {\n  for (let [option, data] of Object.entries(optionKeywords)) {\n for (let keyword of data.keywords) {\n if (isSimilar(normalizedInput, keyword)) { selectedOption = option; break; }\n }\n if (selectedOption) break;\n  }\n}\nif (selectedOption) {\n  return [{ json: { ...sessionData, selectedOption, optionName: optionKeywords[selectedOption].fullName, workflowName: optionKeywords[selectedOption].workflowName, validSelection: true, baileyId: $('NORMALIZE USER').item.json.baileyId } }];\n} else {\n  return [{ json: { ...sessionData, selectedOption: null, validSelection: false, baileyId: $('NORMALIZE USER').item.json.baileyId, errorMessage: `I couldn't understand your selection. Please choose:\\n\\n? Patient Admission\\n? Patient Discharge\\n? Query & Maintenance\\n? Payment / Deposit\\n? OT Booking\\n? Others\\n? Report an Issue\\n\\nReply with a number (1-7) or the option name.` } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        288
+      ],
+      "id": "5841c6f2-5024-485f-b64c-731d82dc3c53",
+      "name": "PARSE OPTION"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "is-valid",
+              "leftValue": "={{ $json.validSelection }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2384,
+        288
+      ],
+      "id": "9d13b095-64b9-46f0-ad74-83f416eb08e9",
+      "name": "CHECK VALID OPTION"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_workflow",
+              "fieldValue": "={{ $json.workflowName }}"
+            },
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "option_selected"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ {\"selectedOption\": $json.selectedOption, \"optionName\": $json.optionName, \"timestamp\": $now.toISO()} }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        288
+      ],
+      "id": "656168aa-df4e-4e4b-8a75-527f7ef6712d",
+      "name": "UPDATE SESSION",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "opt1"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "opt2",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "opt3",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "3",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "opt4",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "4",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "opt5",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "5",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d9e216a8-58ef-442a-8c8d-00a86065e2be",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}",
+                    "rightValue": "6",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "7",
+                    "id": "opt7",
+                    "leftValue": "={{ $('PARSE OPTION').item.json.selectedOption }}"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2912,
+        288
+      ],
+      "id": "f954fb4b-1db5-4eb9-b759-def5833e3bb9",
+      "name": "ROUTE TO WORKFLOW"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "zekjxAW709pJDo5M",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/zekjxAW709pJDo5M",
+          "cachedResultName": "patient discharge menu send"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        64
+      ],
+      "id": "4fc115db-1717-4ef0-9bc2-a37d70dbeba1",
+      "name": "EXEC: Patient Discharge"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "30JaSbEo1NEw9Srv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/30JaSbEo1NEw9Srv",
+          "cachedResultName": "QUERY MENU SEND"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {
+            "baileyId": "={{ $('PARSE OPTION').item.json.baileyId }}",
+            "sessionId": "={{ $('UPDATE SESSION').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        256
+      ],
+      "id": "c65d6d67-3aec-4a4f-9392-a6c0315ed543",
+      "name": "EXEC: Query Maintenance"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DrUoWmqx-U0J_qliLZOUt",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DrUoWmqx-U0J_qliLZOUt",
+          "cachedResultName": "Payment Options"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        432
+      ],
+      "id": "6342c1b0-f9a2-4a02-a50c-fbe1a970c4a4",
+      "name": "EXEC: Payment"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SVTrkyvpv1L1LJyO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/SVTrkyvpv1L1LJyO",
+          "cachedResultName": "Query Sub Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {
+            "baileyId": "={{ $('PARSE OPTION').item.json.baileyId }}",
+            "sessionId": "={{ $('UPDATE SESSION').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        784
+      ],
+      "id": "7eed4ef7-a2fd-44a7-a900-9ac9841c1a23",
+      "name": "EXEC: Others"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('PARSE OPTION').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $('PARSE OPTION').item.json.errorMessage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "09479733-5de6-4286-9787-69987ab440aa",
+      "name": "SEND ERROR MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2384,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "63916076-ad2c-4ef3-bffa-55709e31b2db",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "patient_admission_details_pending",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        1872
+      ],
+      "id": "a0978a54-684e-4342-94f6-79e15999043c",
+      "name": "ROUTE TO WORKFLOW2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ibj08Ka1Ule5ITZ4U02Ev",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Ibj08Ka1Ule5ITZ4U02Ev",
+          "cachedResultName": "patient admission detail sending."
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "d62d280a-4122-4bf0-afab-cb754fc8c515",
+      "name": "EXEC: Continue Data Collection1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "hQa4TyQHfnJtXNCx",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/hQa4TyQHfnJtXNCx",
+          "cachedResultName": "Patient Discharge Name sent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        2704
+      ],
+      "id": "d4e5f732-ffd5-420d-ba46-912784408783",
+      "name": "Execute Workflow1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "karoZabnlvC7BItR",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/karoZabnlvC7BItR",
+          "cachedResultName": "MEDILINK USER OPTION SELECTION"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        3248
+      ],
+      "id": "3ae5ccca-f4d9-4791-ba09-4de68ce020e4",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_question",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "004f9908-3562-4d9f-8552-523fc0c27488"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ec48d20d-0780-4f99-812b-a2fb776a3692",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_option",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9743cceb-f4c8-4e1e-9fca-2a79c9947f93",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_reports",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "601ac4a0-5bdd-4cad-8e7d-2b5a26126204",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_pending_tasks",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "15fd0384-6d1c-4e4e-94c5-56c4bf874c62",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_MO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b3efbf28-dd5f-4a23-b5db-a2562b03e2e0",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_daily_maintenance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b4b0f3f3-b23f-4501-928e-77b171d03d18",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_nursing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a11992b9-5490-4c03-b6bb-7ded0aa2ea6e",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_common",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0ab10e91-53ff-4f87-963f-cc9d3a5700bf",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_admission_discharge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2e60cfa6-8e15-408f-af09-82457718f00e",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_payments",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "fb1b3a9a-cd19-44ff-aa4b-ab3ea3c36340",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_to_ask_question_for_maintenance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        3248
+      ],
+      "id": "c48d6f90-3cbc-4c24-971c-98252d2e5015",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Qc4nbT0CA73J9Gip",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Qc4nbT0CA73J9Gip",
+          "cachedResultName": "user selected an option"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        3440
+      ],
+      "id": "88741aa4-dff6-4486-8b09-ff6368f67aba",
+      "name": "Execute Workflow2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "patient_admission",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2d39f8ff-2e3a-4e67-b67b-6579011c9078"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "aed66408-4a02-46f6-bf0f-fa2bc33b9083",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "patient_discharge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "afa3b31d-b18c-4a02-bc6b-7422771d85b1",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "others",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b773b7eb-f527-4de6-99f9-30adf9dbddde",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "main_menu",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "76842b53-d0af-4747-8e47-2c7743c62f6f",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "query_maintenance",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "id-1",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "id-2",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "payment_options",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "id-3",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "payment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "id-4",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "payment_patient",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": ""
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c6e6e160-c799-4394-b8c9-b5f862503b4f",
+                    "leftValue": "={{ $json.current_workflow }}",
+                    "rightValue": "ot_booking",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "report_issue",
+                    "id": "wf-report-issue",
+                    "leftValue": "={{ $json.current_workflow }}"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "raise_query",
+                    "id": "wf-raise-query",
+                    "leftValue": "={{ $json.current_workflow }}"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "fix_query",
+                    "id": "wf-fix-query",
+                    "leftValue": "={{ $json.current_workflow }}"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        0
+      ],
+      "id": "eef3d4ac-8319-4f7d-9145-486c5a64f1f0",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "87e1c286-75dc-4698-9375-1ae0d76b2c99",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_discharge_option",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  },
+                  {
+                    "id": "check-option-1",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 1"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-option-2",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_discharge_option",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "check-option-2",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 2"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_patient_name_planned",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "05cb9578-5803-4eb3-9910-1ebae26f3727"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2b3881fb-29f5-4761-9b59-330bb775f4f2",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_patient_name_discharge",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Invalid Option"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        2208
+      ],
+      "id": "e48e6ba3-7839-4418-a650-ebd12c87fe75",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "nLjjMNwoR3TIjGHq",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/nLjjMNwoR3TIjGHq",
+          "cachedResultName": "daily Reports asking"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        3648
+      ],
+      "id": "e720ee32-7d14-485e-97c7-30bc6299fccb",
+      "name": "Daily reports asking"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Yz7dWsnOJgNn5cKC",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Yz7dWsnOJgNn5cKC",
+          "cachedResultName": "Pending Tasks"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        3840
+      ],
+      "id": "5419022a-922a-4602-b420-9b9b3146af77",
+      "name": "Pending tasks"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "h09AH6WpJa8FRtpW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/h09AH6WpJa8FRtpW",
+          "cachedResultName": "MEDICAL OFFICER QUERY"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        4048
+      ],
+      "id": "1527aac9-fac5-4e09-b1cc-5716ea5792d2",
+      "name": "MO Query"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Xs8L2dTmLEiqnAyj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Xs8L2dTmLEiqnAyj",
+          "cachedResultName": "Daily Maintenance Query"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        4240
+      ],
+      "id": "f5a6b37e-7df1-47f0-a820-bf2bb57bb151",
+      "name": "Daily Maintenance Query"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "bx7ZrFPrrxaHc3Nl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/bx7ZrFPrrxaHc3Nl",
+          "cachedResultName": "Nursing Report"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        4448
+      ],
+      "id": "079c383c-5b85-40d5-99a7-188a5ca8a7fb",
+      "name": "Nursing"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DB3384gND3YPeEC8",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DB3384gND3YPeEC8",
+          "cachedResultName": "Common Area"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        4640
+      ],
+      "id": "46569523-b351-4e3d-9562-394fb6e05b4d",
+      "name": "Common Area"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lSBq1GsNkPADa4ja",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lSBq1GsNkPADa4ja",
+          "cachedResultName": "Admission and discharge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        4848
+      ],
+      "id": "fa899d89-bcf6-4d6f-b30a-c2847a0df973",
+      "name": "Admission and discharge"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lFoDfYaXBSmMwQez",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lFoDfYaXBSmMwQez",
+          "cachedResultName": "payments"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        5040
+      ],
+      "id": "0a4fe241-f21a-4de0-82b4-5dac7bf4d23c",
+      "name": "payments"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "VUOmMleCSC8pVO34",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/VUOmMleCSC8pVO34",
+          "cachedResultName": "Maintenance query"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        5248
+      ],
+      "id": "482d8b5e-6e82-4ad0-93c9-16c171a76886",
+      "name": "maintenance Query"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "awaiting_user_query",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2ceb379e-e628-4db8-9a8a-5b77dadeda5a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        5632
+      ],
+      "id": "caf7c107-37fb-4798-ae2f-2fc3e5209991",
+      "name": "Switch3"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "vTDEW4ueAcf7KjbR",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/vTDEW4ueAcf7KjbR",
+          "cachedResultName": "Query Registration"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        5632
+      ],
+      "id": "b7e30b73-7c9f-4ec0-acee-15f9c8b0c246",
+      "name": "Execute Workflow3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.hasMedia }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            },
+            {
+              "operator": {
+                "operation": "notEmpty",
+                "type": "string"
+              },
+              "id": "id-media-b64",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.mediaBase64 }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4c52ff9a-d062-4906-9855-414483736c8f",
+      "name": "CHECK HAS MEDIA",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst mediaBase64 = data.mediaBase64 || '';\nconst mimeType = data.mediaMimeType || 'image/jpeg';\nconst ext = mimeType.split('/')[1]?.split(';')[0] || 'jpg';\nconst fileName = data.fileName || `image_${Date.now()}.${ext}`;\n\nif (!mediaBase64) throw new Error('mediaBase64 is empty');\n\nconst buffer = Buffer.from(mediaBase64, 'base64');\nconst binaryData = await this.helpers.prepareBinaryData(buffer, fileName, mimeType);\n\nreturn [{ json: { ...data, mimeType, fileName }, binary: { data: binaryData } }];"
+      },
+      "id": "66c6ca83-0f67-4ab5-a219-ba67ad37a5d1",
+      "name": "Convert Media to File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root",
+          "cachedResultName": "/ (Root folder)"
+        },
+        "options": {}
+      },
+      "id": "d2d1675d-e3d0-421b-959f-3acddcbcea59",
+      "name": "Upload to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1088,
+        720
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const uploadData = $input.first().json;\nconst normalizedUserData = $('NORMALIZE USER').item.json;\n\nconst driveFileId = uploadData.id;\nconst driveLink = `https://drive.google.com/file/d/${driveFileId}/view`;\nconst baileyId = normalizedUserData.baileyId || normalizedUserData.body?.from || '';\n\n// Persist drive link across the Wait node boundary using workflow static data\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.pendingDriveLinks) staticData.pendingDriveLinks = {};\nstaticData.pendingDriveLinks[baileyId] = {\n  driveLink,\n  driveFileId,\n  fileName: uploadData.name,\n  mimeType: uploadData.mimeType,\n  uploadedAt: new Date().toISOString()\n};\n\nreturn [{\n  json: {\n ...normalizedUserData,\n driveFileId,\n driveLink,\n fileName: uploadData.name,\n mimeType: uploadData.mimeType,\n uploadedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "13dc3c35-a16b-4516-a20d-57b6f0f68ac6",
+      "name": "Add Drive Link to Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// UNIVERSAL Prepare Data node - used before every sub-workflow call.\n// Pulls driveLink from the active_sessions row (written by the parallel media path).\n// If no media was uploaded, driveLink will simply be empty.\n\nconst inputData = $input.first().json;\n\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\n\n// Pull media info from session_data (populated by SAVE MEDIA LINK TO SESSION)\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\n\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n // --- MEDIA FIELDS (new) ---\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n // ---\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "cb0f0ccf-8f87-4b42-b1dd-03ff1518622d",
+      "name": "Prepare Data for Discharge Workflow",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "c5509519-7c2c-4b30-8fcc-e055adf67cec",
+      "name": "Prepare Data for Discharge Workflow2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        1872
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "3c3255e4-a787-443c-8b85-203c0b0fa2f8",
+      "name": "Prepare Data for Discharge Workflow1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        3440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "bb304372-4465-43a1-adf8-0422a2f16520",
+      "name": "Prepare Data for Discharge Workflow3",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        3648
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "f321f0b5-426a-41f9-a549-b6345ad260a8",
+      "name": "Prepare Data for Discharge Workflow4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        3840
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "d2134d5e-0e96-4246-9b13-fea33466140d",
+      "name": "Prepare Data for Discharge Workflow5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        4048
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "b5511f18-c974-4ac6-abb4-59ace01f12a6",
+      "name": "Prepare Data for Discharge Workflow6",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        4240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "02857943-2af1-47cc-8125-48de7fc25df4",
+      "name": "Prepare Data for Discharge Workflow7",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        4448
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "86cab233-b5af-42df-af88-d088c73a29ea",
+      "name": "Prepare Data for Discharge Workflow8",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        4640
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "67beab74-82d0-4d6c-909c-95c69d420acd",
+      "name": "Prepare Data for Discharge Workflow9",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        4848
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "65f90124-cb90-4765-978c-ad33fbe86622",
+      "name": "Prepare Data for Discharge Workflow10",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        5040
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "c298ce6f-e6e3-4d69-8988-f771c8bedb8b",
+      "name": "Prepare Data for Discharge Workflow11",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        5248
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "67c4e5db-4f57-45e9-b72b-eaa4fd0b3b94",
+      "name": "Prepare Data for Discharge Workflow12",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        5632
+      ]
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "bailey_id": "={{ $('Add Drive Link to Data').item.json.body.from }}",
+            "drive_link": "={{ $('Add Drive Link to Data').item.json.driveLink }}",
+            "uploaded_at": "={{ $('Add Drive Link to Data').item.json.uploadedAt }}",
+            "drive_file_id": "={{ $('Add Drive Link to Data').item.json.driveFileId }}",
+            "file_name": "={{ $('Add Drive Link to Data').item.json.fileName }}",
+            "media_type": "={{ $('Add Drive Link to Data').item.json.mediaType }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "bailey_id",
+              "displayName": "bailey_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "drive_link",
+              "displayName": "drive_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "drive_file_id",
+              "displayName": "drive_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "media_type",
+              "displayName": "media_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "uploaded_at",
+              "displayName": "uploaded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        720
+      ],
+      "id": "80a67b80-f4ea-464c-8376-6e95f9d01f12",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "bailey_id",
+              "keyValue": "={{ $json.bailey_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        5632
+      ],
+      "id": "3d666d3e-387e-4f33-908e-c3524d6082e1",
+      "name": "Get row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CFRLDjPZQAR4ck96",
+          "mode": "list",
+          "cachedResultName": "media_uploads",
+          "cachedResultUrl": "/projects/HDRgC81iBzVAV8Qt/datatables/CFRLDjPZQAR4ck96"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "bailey_id",
+              "keyValue": "={{ $json.bailey_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "session_id": "={{ $('Switch3').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "bailey_id",
+              "displayName": "bailey_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "drive_link",
+              "displayName": "drive_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "drive_file_id",
+              "displayName": "drive_file_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "file_name",
+              "displayName": "file_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "media_type",
+              "displayName": "media_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "uploaded_at",
+              "displayName": "uploaded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "session_id",
+              "displayName": "session_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        5632
+      ],
+      "id": "f4bc8224-51c8-4a93-a901-d1312fe912e0",
+      "name": "Update row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YDdJVEN0cobFwtjD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/YDdJVEN0cobFwtjD",
+          "cachedResultName": "Patient Admission Menu send workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {
+            "baileyId": "={{ $('PARSE OPTION').item.json.baileyId }}",
+            "sessionId": "={{ $('UPDATE SESSION').item.json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        -112
+      ],
+      "id": "eac10c26-0d6f-4807-b090-f1cd09cd15df",
+      "name": "EXEC: Patient Admission"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "id": "72b7b60f-2a14-4d3c-a8e2-b1ccc8ecbd85",
+      "name": "SEND INVALID OPTION MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        2912
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "iAALEJj-1aloStitrzpMX",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/iAALEJj-1aloStitrzpMX",
+          "cachedResultName": "Awaiting options to be selected planned discharge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        2112
+      ],
+      "id": "5516e5fc-94d2-4810-98eb-f72667485de2",
+      "name": "planned patient discharge"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "DcXlZPPCDlKk6Rjs",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/DcXlZPPCDlKk6Rjs",
+          "cachedResultName": "Awaiting options to be selected discharge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        2304
+      ],
+      "id": "ca61cf9b-e05b-4e1d-a893-6fe172bce84d",
+      "name": "Execute Workflow4"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "aME8ZPfj6nWWM00D",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/aME8ZPfj6nWWM00D",
+          "cachedResultName": "PLanned Discharge"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        2512
+      ],
+      "id": "fe5d5274-a62b-461d-ac47-3e2348d7c67f",
+      "name": "Execute Workflow5"
+    },
+    {
+      "parameters": {
+        "jsCode": "// UNIVERSAL Prepare Data node - used before every sub-workflow call.\n// Pulls driveLink from the active_sessions row (written by the parallel media path).\n// If no media was uploaded, driveLink will simply be empty.\n\nconst inputData = $input.first().json;\n\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\n\n// Pull media info from session_data (populated by SAVE MEDIA LINK TO SESSION)\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\n\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n // --- MEDIA FIELDS (new) ---\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n // ---\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "4c4f048c-c349-4a1f-bc06-1b021b20ddfb",
+      "name": "Prepare Data for Discharge Workflow13",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        2512
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-1",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "payment_options",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "check-message-1",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 1 - Deposit"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-2",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "payment_options",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "check-message-2",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 2 - Enterprise Payment"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Invalid Option"
+        }
+      },
+      "id": "a15f741d-b775-4451-aaa8-87ccf7983ba8",
+      "name": "CHECK PAYMENT OPTION",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        6032
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "61tw02gLyT0xpITv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/61tw02gLyT0xpITv",
+          "cachedResultName": "Patient payment deposit"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "4c8caad8-9248-4264-a601-1064f3443b1e",
+      "name": "EXEC: Deposit Workflow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        5920
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "cms10qfNK1h9dCM9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/cms10qfNK1h9dCM9",
+          "cachedResultName": "Send Payment Form"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "4c3b9097-98bb-4d97-9c52-47a2bc9bae8f",
+      "name": "EXEC: Enterprise Payment Workflow",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        6112
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "Selected option is invalid"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c64386ba-313d-4538-8973-a98e362682e8",
+      "name": "SEND INVALID PAYMENT OPTION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        6288
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qfG6cOmUAgBY98ez",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qfG6cOmUAgBY98ez",
+          "cachedResultName": "Deposit added"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "userMessage": "={{ $('NORMALIZE USER').item.json.userMessage }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        6560
+      ],
+      "id": "ca549595-950b-4fe0-9a44-80e8d10b1e67",
+      "name": "Execute Workflow6"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim() }}",
+              "rightValue": "exit",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "id-2",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim() }}",
+              "rightValue": "bye",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e81d9e2d-b14c-48bc-be70-98fd81782b59",
+      "name": "CHECK EXIT MESSAGE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "bailey_id",
+              "condition": "eq",
+              "keyValue": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            }
+          ]
+        }
+      },
+      "id": "7bce0154-b35f-405b-8899-8f3dfca3877b",
+      "name": "DELETE ALL SESSIONS",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        1120
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "Your session has been ended. Send HI to start again."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "370353b8-f2dc-49a4-ac4b-3bae7f465459",
+      "name": "SEND EXIT CONFIRMATION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1600,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "woVRLMWQVrS6E5lD",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/woVRLMWQVrS6E5lD",
+          "cachedResultName": "OT BOOKING WORKFLOW 1"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        3312,
+        608
+      ],
+      "id": "1bef1b7f-4344-4244-9055-cdaa9182bda9",
+      "name": "EXEC: OT BOOKING"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "8Lw1arQdY9ibkPXc",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/8Lw1arQdY9ibkPXc",
+          "cachedResultName": "OT BOOKING SUB WORKFLOW 2"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        7120
+      ],
+      "id": "33531971-b528-4d6c-aa64-c7d26905bffb",
+      "name": "Execute Workflow7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "2bdf3017-c03f-40f1-97d5-4deefcc48494",
+      "name": "Prepare Data for Discharge Workflow14",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        7120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "id": "f5950ee6-74d5-4cd6-a16d-5275a6cb6e93",
+      "name": "SEND INVALID OPTION MESSAGE1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        7488
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ZAefLOCYll4LBkQ2",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ZAefLOCYll4LBkQ2",
+          "cachedResultName": "SUB WORKFLOW OT FOR ASKING DETAILS"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        6768
+      ],
+      "id": "0be3be04-f05d-49de-b8ad-861f9073df7d",
+      "name": "Execute Workflow8"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "qfWGayAlknkW0H7X",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/qfWGayAlknkW0H7X",
+          "cachedResultName": "ot bookin cancelling details"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        6944
+      ],
+      "id": "0594b1c2-0f22-4f6c-871d-c6c0482cc503",
+      "name": "Execute Workflow9"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-1",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "=ot_booking_option_send",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "check-message-1",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 1 - Deposit"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-2",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "ot_booking_option_send",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "check-message-2",
+                    "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage }}",
+                    "rightValue": "2",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 2 - Enterprise Payment"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-3",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "ot_booking_details",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 3 - OT Booking Details"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "check-stage-4",
+                    "leftValue": "={{ $('CHECK SESSION EXISTS').item.json.current_stage }}",
+                    "rightValue": "ot_booking_cancel_details",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Option 4 - OT Booking Cancel Details"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Invalid Option"
+        }
+      },
+      "id": "829c3628-5420-4c64-a494-73b7e031d61f",
+      "name": "CHECK PAYMENT OPTION2",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        6864
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "KxVNSqEYoAVvcHXK",
+          "mode": "list",
+          "cachedResultName": "My Sub-Workflow 2",
+          "cachedResultUrl": "/workflow/KxVNSqEYoAVvcHXK"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1088,
+        7312
+      ],
+      "id": "31253b62-a4f6-4ac6-b6a7-321345811b45",
+      "name": "Execute Workflow10"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const normalizeUserData = $('NORMALIZE USER').item.json;\n userMessage = normalizeUserData.userMessage || normalizeUserData.message || '';\n  }\n} catch (error) {\n  userMessage = inputData.message || inputData.userMessage || '';\n}\nconst sessionData = inputData.session_data || {};\nconst driveLink = sessionData.driveLink || inputData.driveLink || '';\nconst driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\nconst fileName = sessionData.fileName || inputData.fileName || '';\nconst mediaType = sessionData.mediaType || inputData.mediaType || $('NORMALIZE USER').item.json.mediaType || '';\nconst hasMedia = driveLink !== '';\nreturn [{\n  json: {\n baileyId: inputData.baileyId || inputData.bailey_id || inputData.from || '',\n sessionId: inputData.session_id || inputData.sessionId || inputData.id || '',\n userMessage: userMessage,\n current_stage: inputData.current_stage || '',\n previous_stage: inputData.previous_stage || '',\n patient_name: inputData.patient_name || '',\n discharge_date: inputData.discharge_date || '',\n session_data: sessionData,\n hasMedia: hasMedia,\n driveLink: driveLink,\n driveFileId: driveFileId,\n fileName: fileName,\n mediaType: mediaType,\n timestamp: new Date().toISOString(),\n ...inputData\n  }\n}];"
+      },
+      "id": "caa786fd-38e6-4e4b-87db-a84ec95016bd",
+      "name": "Prepare Data for Discharge Workflow15",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        7312
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "active_sessions",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "bailey_id",
+              "condition": "eq",
+              "keyValue": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            }
+          ]
+        }
+      },
+      "id": "exit-get-sess-001",
+      "name": "GET SESSION FOR EXIT",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        832,
+        1120
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "sess-exists-cond",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "exit-sess-if-001",
+      "name": "SESSION EXISTS FOR EXIT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1088,
+        1120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('NORMALIZE USER').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "You don't have any active session, you can start chatting here. Type hi"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "exit-no-sess-001",
+      "name": "SEND NO SESSION MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1344,
+        1344
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "mode": "id",
+          "__rl": true,
+          "value": "ACSwvJhSUYvwOxJi"
+        },
+        "workflowInputs": {
+          "mappingMode": "passThrough",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "exec-report-issue-menu",
+      "name": "EXEC: Report an Issue",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "position": [
+        3312,
+        976
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const nd = $('NORMALIZE USER').item.json;\n userMessage = nd.userMessage || nd.message || '';\n  }\n} catch(e) { userMessage = inputData.message || inputData.userMessage || ''; }\nlet baileyId = inputData.baileyId || inputData.bailey_id || inputData.from || '';\ntry { if (!baileyId) { baileyId = $('NORMALIZE USER').item.json.baileyId || ''; } } catch(e) {}\nconst sessionData = inputData.session_data || {};\nlet driveLink = sessionData.driveLink || inputData.driveLink || '';\nlet driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\ntry {\n  if (!driveLink) {\n const driveData = $('Add Drive Link to Data').item.json;\n driveLink = driveData.driveLink || '';\n driveFileId = driveData.driveFileId || driveData.id || '';\n  }\n} catch(e) {}\nconst hasMedia = driveLink !== '';\nreturn [{ json: { ...inputData, baileyId, sessionId: inputData.session_id || inputData.sessionId || inputData.id || '', userMessage, current_stage: inputData.current_stage || '', session_data: sessionData, hasMedia, driveLink, driveFileId, timestamp: new Date().toISOString() } }];"
+      },
+      "id": "prep-report-issue",
+      "name": "Prepare Data for Report Issue",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        560,
+        7904
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "mode": "id",
+          "__rl": true,
+          "value": "yyIiK4FzH82xYG4T"
+        },
+        "workflowInputs": {
+          "value": {},
+          "mappingMode": "passThrough",
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "matchingColumns": [],
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "exec-ri-handler",
+      "name": "EXEC: Report Issue Handler",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "position": [
+        832,
+        7904
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const nd = $('NORMALIZE USER').item.json;\n userMessage = nd.userMessage || nd.message || '';\n  }\n} catch(e) { userMessage = inputData.message || inputData.userMessage || ''; }\n\nlet baileyId = inputData.baileyId || inputData.bailey_id || inputData.from || '';\ntry { if (!baileyId) { baileyId = $('NORMALIZE USER').item.json.baileyId || ''; } } catch(e) {}\n\nconst sessionData = inputData.session_data || {};\nlet mediaBase64 = '';\nlet mediaMimeType = 'image/jpeg';\nlet hasMediaInput = false;\ntry {\n  const nu = $('NORMALIZE USER').item.json;\n  mediaBase64 = nu.mediaBase64 || nu.mediaDataUri || '';\n  mediaMimeType = nu.mediaMimeType || 'image/jpeg';\n  hasMediaInput = nu.hasMedia || false;\n} catch(e) {}\n\n// Read drive link from static data (survives the Wait node boundary)\nlet driveLink = inputData.driveLink || sessionData.driveLink || '';\nlet driveFileId = inputData.driveFileId || sessionData.driveFileId || '';\nif (!driveLink && baileyId) {\n  try {\n const staticData = $getWorkflowStaticData('global');\n const stored = (staticData.pendingDriveLinks || {})[baileyId];\n if (stored) {\n driveLink = stored.driveLink || '';\n driveFileId = stored.driveFileId || '';\n // Clear after use so stale links don't carry over to next query\n delete staticData.pendingDriveLinks[baileyId];\n }\n  } catch(e) {}\n}\n\nconst hasMedia = driveLink !== '' || hasMediaInput;\nreturn [{ json: { ...inputData, baileyId, sessionId: inputData.session_id || inputData.sessionId || inputData.id || '', userMessage, current_stage: inputData.current_stage || '', session_data: sessionData, hasMedia, hasMediaInput, driveLink, driveFileId, mediaBase64, mediaMimeType, timestamp: new Date().toISOString() } }];"
+      },
+      "id": "prep-raise-query",
+      "name": "Prepare Data for Raise Query",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        560,
+        8112
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "mode": "id",
+          "__rl": true,
+          "value": "15q9ozRppOffoWpl"
+        },
+        "workflowInputs": {
+          "value": {},
+          "mappingMode": "passThrough",
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "matchingColumns": [],
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "exec-rq-handler",
+      "name": "EXEC: Raise Query Handler",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "position": [
+        832,
+        8112
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\nlet userMessage = '';\ntry {\n  userMessage = inputData.message || inputData.userMessage || '';\n  if (!userMessage) {\n const nd = $('NORMALIZE USER').item.json;\n userMessage = nd.userMessage || nd.message || '';\n  }\n} catch(e) { userMessage = inputData.message || inputData.userMessage || ''; }\nlet baileyId = inputData.baileyId || inputData.bailey_id || inputData.from || '';\ntry { if (!baileyId) { baileyId = $('NORMALIZE USER').item.json.baileyId || ''; } } catch(e) {}\nlet pushName = inputData.pushName || '';\ntry { if (!pushName) { pushName = $('NORMALIZE USER').item.json.pushName || ''; } } catch(e) {}\nconst sessionData = inputData.session_data || {};\nlet driveLink = sessionData.driveLink || inputData.driveLink || '';\nlet driveFileId = sessionData.driveFileId || inputData.driveFileId || '';\ntry {\n  if (!driveLink) {\n const driveData = $('Add Drive Link to Data').item.json;\n driveLink = driveData.driveLink || '';\n driveFileId = driveData.driveFileId || driveData.id || '';\n  }\n} catch(e) {}\nconst hasMedia = driveLink !== '';\nreturn [{ json: { ...inputData, baileyId, pushName, sessionId: inputData.session_id || inputData.sessionId || inputData.id || '', userMessage, current_stage: inputData.current_stage || '', session_data: sessionData, hasMedia, driveLink, driveFileId, timestamp: new Date().toISOString() } }];"
+      },
+      "id": "prep-fix-query",
+      "name": "Prepare Data for Fix Query",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        560,
+        8304
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "mode": "id",
+          "__rl": true,
+          "value": "0uL7D8CQZ9H2FvLD"
+        },
+        "workflowInputs": {
+          "value": {},
+          "mappingMode": "passThrough",
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "matchingColumns": [],
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "exec-fq-handler",
+      "name": "EXEC: Fix Query Handler",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "position": [
+        832,
+        8304
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "operator": {
+                "operation": "equals",
+                "type": "string"
+              },
+              "rightValue": "raise_query",
+              "id": "if-media-1",
+              "leftValue": "={{ $json.current_workflow }}"
+            },
+            {
+              "operator": {
+                "operation": "equals",
+                "type": "string"
+              },
+              "rightValue": "query_raise_submit",
+              "id": "if-media-2",
+              "leftValue": "={{ $json.current_stage }}"
+            },
+            {
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "id": "if-media-3",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.hasMedia }}"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "72bb95ad-f824-442d-b3f2-d9f2879caaab",
+      "name": "IF MEDIA SUBMIT",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        1088,
+        0
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## ENTRY POINT\n\nReceives all WhatsApp messages via the ngrok webhook.\nNormalizes the sender phone number into a consistent baileyId used across all sessions.",
+        "height": 340,
+        "width": 560,
+        "color": 3
+      },
+      "id": "sn-01",
+      "name": "Zone: Entry Point",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        -176
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## SESSION CHECK\n\nLooks up the user in active_sessions (Supabase).\n\n- Session found  >>  check for media  >>  route to Switch1\n- No session  >>  check for greeting  >>  show Main Menu",
+        "height": 440,
+        "width": 1380,
+        "color": 4
+      },
+      "id": "sn-02",
+      "name": "Zone: Session Management",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## NEW USER -- MAIN MENU\n\nOnly fires when the user has no active session and sends a greeting (hi / hello).\nCreates a fresh session row in Supabase and sends the numbered menu.",
+        "height": 320,
+        "width": 1100,
+        "color": 5
+      },
+      "id": "sn-03",
+      "name": "Zone: New User Menu",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## OPTION SELECTION\n\nParses the reply (1-7) and validates it.\n\n- Invalid  >>  re-sends error message + menu\n- Valid  >>  writes current_workflow to session\n routes to ROUTE TO WORKFLOW",
+        "height": 800,
+        "width": 1028,
+        "color": 6
+      },
+      "id": "sn-04",
+      "name": "Zone: Option Selection",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## FIRST-TIME\nSUB-WORKFLOW CALLS\n\nCalls the chosen sub-workflow when the user picks from the main menu:\n\n1 - Patient Admission\n2 - Patient Discharge\n3 - Query & Maintenance\n4 - Payment\n5 - OT Booking\n6 - Others\n7 - Report an Issue",
+        "height": 1684,
+        "width": 480,
+        "color": 2
+      },
+      "id": "sn-05",
+      "name": "Zone: Sub-Workflow Calls (New)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3184,
+        -496
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## MEDIA UPLOAD PIPELINE\n\nRuns in parallel with the session check.\nIf the user attaches an image it is converted and uploaded to Google Drive.\nThe Drive link is saved to session data before further processing.",
+        "height": 300,
+        "width": 1360,
+        "color": 5
+      },
+      "id": "sn-06",
+      "name": "Zone: Media Upload",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## EXIT / END SESSION\n\nHandles exit keywords (exit, bye, quit).\n\n- Active session  >>  deletes row from active_sessions  >>  sends goodbye\n- No session  >>  tells the user nothing is active",
+        "height": 500,
+        "width": 1360
+      },
+      "id": "sn-07",
+      "name": "Zone: Exit Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## EXISTING-SESSION ROUTING\n\nSwitch1 receives users who are mid-conversation.\nIt reads current_workflow from Supabase and routes them into the correct continuation branch below.",
+        "height": 6980,
+        "width": 1640,
+        "color": 7
+      },
+      "id": "sn-08",
+      "name": "Zone: Existing Session Routing (BG)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        352,
+        1632
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PATIENT ADMISSION -- CONTINUATION\nRoutes an ongoing admission conversation back to the Admission sub-workflow.",
+        "height": 288,
+        "width": 880,
+        "color": 4
+      },
+      "id": "sn-09",
+      "name": "Zone: Patient Admission (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        1776
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PATIENT DISCHARGE -- CONTINUATION\n\nSwitch2 picks the discharge type:\n- Planned discharge\n- Immediate discharge (Workflow 4)\n- Detailed discharge (Workflows 13 and default)\n- Invalid option  >>  error message",
+        "height": 1012,
+        "width": 1184,
+        "color": 5
+      },
+      "id": "sn-10",
+      "name": "Zone: Patient Discharge (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        368,
+        2080
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## QUERY & MAINTENANCE -- CONTINUATION\n\nSwitch routes to 11 paths:\n\n- Direct execution\n- Discharge Workflow 1 >> Execute 2\n- Daily Reports (morning / afternoon / night)\n- Pending Tasks\n- MO Query\n- Daily Maintenance\n- Nursing\n- Common Area\n- Admission and Discharge\n- Payments\n- Maintenance Query",
+        "height": 2280,
+        "width": 880,
+        "color": 6
+      },
+      "id": "sn-11",
+      "name": "Zone: Query & Maintenance (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        3120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## OTHERS -- CONTINUATION\n\nSwitch3 reads and updates rows, then hands off to the Others sub-workflow.",
+        "height": 280,
+        "width": 1380,
+        "color": 3
+      },
+      "id": "sn-12",
+      "name": "Zone: Others (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        5504
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PAYMENT (NEW USER)\nCONTINUATION\n\nRoutes to Deposit or Enterprise payment sub-workflow based on the user reply.",
+        "height": 620,
+        "width": 560,
+        "color": 2
+      },
+      "id": "sn-13",
+      "name": "Zone: Payment New (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        5824
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## OT BOOKING\nCONTINUATION\n\nResumes an in-progress OT booking conversation.",
+        "height": 240,
+        "width": 380,
+        "color": 4
+      },
+      "id": "sn-14",
+      "name": "Zone: OT Booking (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        6464
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## PAYMENT v2 -- CONTINUATION\n(Returning User)\n\nCHECK PAYMENT OPTION2 handles returning payment users:\n- Workflows 8 and 9 (processing)\n- Workflows 14 and 15 with Execute 7 and 10\n- Invalid option  >>  error message",
+        "height": 900,
+        "width": 880,
+        "color": 5
+      },
+      "id": "sn-15",
+      "name": "Zone: Payment v2 (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        6752
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## REPORT & QUERY ISSUE\nCONTINUATION\n\nThree specialist handlers:\n\n- Report Issue\n  logs a general issue\n\n- Raise Query\n  opens a new maintenance query\n\n- Fix Query\n  marks an existing query as resolved",
+        "height": 680,
+        "width": 560
+      },
+      "id": "sn-16",
+      "name": "Zone: Report and Query Issue (Cont)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        448,
+        7792
+      ]
+    },
+    {
+      "id": "skip-if-exit-01",
+      "name": "SKIP IF EXIT",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1450,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "skip-exit-c1",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim() }}",
+              "rightValue": "exit",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "skip-exit-c2",
+              "leftValue": "={{ $('NORMALIZE USER').item.json.userMessage.toLowerCase().trim() }}",
+              "rightValue": "bye",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "NORMALIZE USER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NORMALIZE USER": {
+      "main": [
+        [
+          {
+            "node": "GET ACTIVE SESSION",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "CHECK HAS MEDIA",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "CHECK EXIT MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET ACTIVE SESSION": {
+      "main": [
+        [
+          {
+            "node": "CHECK SESSION EXISTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK SESSION EXISTS": {
+      "main": [
+        [
+          {
+            "node": "IF MEDIA SUBMIT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CHECK IS GREETING",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WAIT FOR MEDIA UPLOAD": {
+      "main": [
+        [
+          {
+            "node": "SKIP IF EXIT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK IS GREETING": {
+      "main": [
+        [
+          {
+            "node": "CREATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "CREATE SESSION": {
+      "main": [
+        [
+          {
+            "node": "CREATE MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CREATE MENU": {
+      "main": [
+        [
+          {
+            "node": "SEND MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE OPTION": {
+      "main": [
+        [
+          {
+            "node": "CHECK VALID OPTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK VALID OPTION": {
+      "main": [
+        [
+          {
+            "node": "UPDATE SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND ERROR MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPDATE SESSION": {
+      "main": [
+        [
+          {
+            "node": "ROUTE TO WORKFLOW",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROUTE TO WORKFLOW": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Patient Admission",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Patient Discharge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Query Maintenance",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Payment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: OT BOOKING",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Others",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Report an Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROUTE TO WORKFLOW2": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow2": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Continue Data Collection1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow5",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow7",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow9",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow10",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "ROUTE TO WORKFLOW2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PARSE OPTION",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CHECK PAYMENT OPTION",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CHECK PAYMENT OPTION2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Report Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Raise Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Fix Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "planned patient discharge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow13",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND INVALID OPTION MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow1": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow3": {
+      "main": [
+        [
+          {
+            "node": "Daily reports asking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow4": {
+      "main": [
+        [
+          {
+            "node": "Pending tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow5": {
+      "main": [
+        [
+          {
+            "node": "MO Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow6": {
+      "main": [
+        [
+          {
+            "node": "Daily Maintenance Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow7": {
+      "main": [
+        [
+          {
+            "node": "Nursing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow8": {
+      "main": [
+        [
+          {
+            "node": "Common Area",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow9": {
+      "main": [
+        [
+          {
+            "node": "Admission and discharge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow10": {
+      "main": [
+        [
+          {
+            "node": "payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow11": {
+      "main": [
+        [
+          {
+            "node": "maintenance Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch3": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow12": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK HAS MEDIA": {
+      "main": [
+        [
+          {
+            "node": "Convert Media to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Media to File": {
+      "main": [
+        [
+          {
+            "node": "Upload to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Add Drive Link to Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Drive Link to Data": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow13": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK PAYMENT OPTION": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Deposit Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXEC: Enterprise Payment Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND INVALID PAYMENT OPTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK EXIT MESSAGE": {
+      "main": [
+        [
+          {
+            "node": "GET SESSION FOR EXIT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DELETE ALL SESSIONS": {
+      "main": [
+        [
+          {
+            "node": "SEND EXIT CONFIRMATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow14": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CHECK PAYMENT OPTION2": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow8",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow9",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow14",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Data for Discharge Workflow15",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND INVALID OPTION MESSAGE1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Discharge Workflow15": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET SESSION FOR EXIT": {
+      "main": [
+        [
+          {
+            "node": "SESSION EXISTS FOR EXIT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SESSION EXISTS FOR EXIT": {
+      "main": [
+        [
+          {
+            "node": "DELETE ALL SESSIONS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SEND NO SESSION MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Report Issue": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Report Issue Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Raise Query": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Raise Query Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Data for Fix Query": {
+      "main": [
+        [
+          {
+            "node": "EXEC: Fix Query Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF MEDIA SUBMIT": {
+      "main": [
+        [
+          {
+            "node": "WAIT FOR MEDIA UPLOAD",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SKIP IF EXIT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SKIP IF EXIT": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": {
+    "global": {
+      "pendingDriveLinks": {
+        "45311972114453@lid": {
+          "driveLink": "https://drive.google.com/file/d/10OPNjDbuYtqt-xIelzMJKdLZF3RLyk4p/view",
+          "driveFileId": "10OPNjDbuYtqt-xIelzMJKdLZF3RLyk4p",
+          "fileName": "image_1785637822917.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-08-02T02:30:25.638Z"
+        },
+        "20663339376879@lid": {
+          "driveLink": "https://drive.google.com/file/d/1wEqhT_9laltZkkNgdmcXY9CdqTATvThD/view",
+          "driveFileId": "1wEqhT_9laltZkkNgdmcXY9CdqTATvThD",
+          "fileName": "image_1782891372703.octet-stream",
+          "mimeType": "application/pdf",
+          "uploadedAt": "2026-07-01T07:36:14.988Z"
+        },
+        "57973636333814@lid": {
+          "driveLink": "https://drive.google.com/file/d/1hZIbCoJwd5xVpl10olZMubRSd3W25ohu/view",
+          "driveFileId": "1hZIbCoJwd5xVpl10olZMubRSd3W25ohu",
+          "fileName": "image_1785483712529.ogg",
+          "mimeType": "audio/ogg",
+          "uploadedAt": "2026-07-31T07:41:55.357Z"
+        },
+        "190361574064273@lid": {
+          "driveLink": "https://drive.google.com/file/d/1MNrAEkbqvZzF--0rhtg2n6oYmxqb3kVC/view",
+          "driveFileId": "1MNrAEkbqvZzF--0rhtg2n6oYmxqb3kVC",
+          "fileName": "image_1784813789524.ogg",
+          "mimeType": "audio/ogg",
+          "uploadedAt": "2026-07-23T13:36:32.769Z"
+        },
+        "184533303431194@lid": {
+          "driveLink": "https://drive.google.com/file/d/1AjxdpL4JPKkOnqmOA9LFfSwvvy4xSeXv/view",
+          "driveFileId": "1AjxdpL4JPKkOnqmOA9LFfSwvvy4xSeXv",
+          "fileName": "image_1783439269241.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-07T15:47:51.688Z"
+        },
+        "128978018934826@lid": {
+          "driveLink": "https://drive.google.com/file/d/13IV5nKz_au6G9xQ72Rbkm0xipAmAQCQy/view",
+          "driveFileId": "13IV5nKz_au6G9xQ72Rbkm0xipAmAQCQy",
+          "fileName": "image_1785348853975.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-29T18:14:18.369Z"
+        },
+        "11643673128981@lid": {
+          "driveLink": "https://drive.google.com/file/d/1tci-u3fWvGn50fOLvw8vNvj_FZOnuy7p/view",
+          "driveFileId": "1tci-u3fWvGn50fOLvw8vNvj_FZOnuy7p",
+          "fileName": "image_1783919219119.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-13T05:07:02.007Z"
+        },
+        "173280556253419@lid": {
+          "driveLink": "https://drive.google.com/file/d/1h5wTr-Lq8vud7xpSLQxV4uhy11nLZU5e/view",
+          "driveFileId": "1h5wTr-Lq8vud7xpSLQxV4uhy11nLZU5e",
+          "fileName": "image_1785608912605.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-08-01T18:28:34.937Z"
+        },
+        "89211151634679@lid": {
+          "driveLink": "https://drive.google.com/file/d/1tlZ1OK7gFw65cX-3mixQv03o788BlK9p/view",
+          "driveFileId": "1tlZ1OK7gFw65cX-3mixQv03o788BlK9p",
+          "fileName": "image_1784203936710.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-16T12:12:22.663Z"
+        },
+        "187011650584748@lid": {
+          "driveLink": "https://drive.google.com/file/d/1jY8xQrwVa_W4NzxJirnwo0WTKqjYucHg/view",
+          "driveFileId": "1jY8xQrwVa_W4NzxJirnwo0WTKqjYucHg",
+          "fileName": "image_1784353763573.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-18T05:49:26.286Z"
+        },
+        "131589359046762@lid": {
+          "driveLink": "https://drive.google.com/file/d/1RTxRE6y17nn3L4NNNFffVnDm4lWbVKk8/view",
+          "driveFileId": "1RTxRE6y17nn3L4NNNFffVnDm4lWbVKk8",
+          "fileName": "image_1784367189182.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-18T09:33:12.171Z"
+        },
+        "146664979464299@lid": {
+          "driveLink": "https://drive.google.com/file/d/1FXme3Ctooh9zavysu5lsqI02KklyutF6/view",
+          "driveFileId": "1FXme3Ctooh9zavysu5lsqI02KklyutF6",
+          "fileName": "image_1784372047405.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-18T10:54:11.126Z"
+        },
+        "234750195331143@lid": {
+          "driveLink": "https://drive.google.com/file/d/1bxU6XWFw5JVdiJMnnUa9OyrIWtonCEqu/view",
+          "driveFileId": "1bxU6XWFw5JVdiJMnnUa9OyrIWtonCEqu",
+          "fileName": "image_1784809085368.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-23T12:18:08.473Z"
+        },
+        "11725663404035@lid": {
+          "driveLink": "https://drive.google.com/file/d/1Fsf-ta9_Xhyng14CYlg7z8YfvYv0308y/view",
+          "driveFileId": "1Fsf-ta9_Xhyng14CYlg7z8YfvYv0308y",
+          "fileName": "image_1784864108184.webp",
+          "mimeType": "image/webp",
+          "uploadedAt": "2026-07-24T03:35:12.124Z"
+        },
+        "225954018394301@lid": {
+          "driveLink": "https://drive.google.com/file/d/1cjBbth3rNhoYU43YOdNhKROYmZVTB0By/view",
+          "driveFileId": "1cjBbth3rNhoYU43YOdNhKROYmZVTB0By",
+          "fileName": "image_1785477035324.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-31T05:50:38.030Z"
+        },
+        "120972065665133@lid": {
+          "driveLink": "https://drive.google.com/file/d/1he7LtVF68NCVaY_vU5sBU8Fz-fRevg0r/view",
+          "driveFileId": "1he7LtVF68NCVaY_vU5sBU8Fz-fRevg0r",
+          "fileName": "image_1785507675769.jpeg",
+          "mimeType": "image/jpeg",
+          "uploadedAt": "2026-07-31T14:21:18.742Z"
+        }
+      }
+    }
+  },
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "medilink-ai.app.n8n.cloud",
+            "user-agent": "axios/1.18.0",
+            "content-length": "1030",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, br",
+            "cdn-loop": "cloudflare; loops=1; subreqs=1",
+            "cf-connecting-ip": "2409:40c1:6026:ac0a:e909:4f3e:722c:1f47",
+            "cf-ew-via": "15",
+            "cf-ipcountry": "IN",
+            "cf-ray": "a12af1b5cf267258-BOM",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "cf-worker": "n8n.cloud",
+            "content-type": "application/json",
+            "x-forwarded-for": "2409:40c1:6026:ac0a:e909:4f3e:722c:1f47, 162.158.191.227",
+            "x-forwarded-host": "medilink-ai.app.n8n.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "traefik-prod-users-gwc-22-9bf9db4db-4pzzb",
+            "x-is-trusted": "yes",
+            "x-real-ip": "2409:40c1:6026:ac0a:e909:4f3e:722c:1f47"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "from": "120363428324237799@g.us",
+            "isGroup": true,
+            "sender": "146664979464299@lid",
+            "groupName": "Fixerss",
+            "timestamp": 1782631385,
+            "timestampISO": "2026-06-28T07:23:05.000Z",
+            "timestampReadable": "28/6/2026, 12:53:05 pm",
+            "receivedAt": "2026-06-28T07:23:06.368Z",
+            "receivedAtReadable": "28/6/2026, 12:53:06 pm",
+            "text": "Hi",
+            "caption": "",
+            "hasMedia": false,
+            "mediaType": null,
+            "mediaBase64": null,
+            "mediaDataUri": null,
+            "mediaSize": null,
+            "mediaMimeType": null,
+            "fileName": null,
+            "isReply": false,
+            "quotedText": null,
+            "quotedSender": null,
+            "rawMessage": {
+              "key": {
+                "remoteJid": "120363428324237799@g.us",
+                "remoteJidAlt": null,
+                "remoteJidUsername": null,
+                "fromMe": false,
+                "id": "3A70AA718CA21D5CA0D4",
+                "participant": "146664979464299@lid",
+                "participantAlt": "917359212203@s.whatsapp.net",
+                "participantUsername": null,
+                "addressingMode": "lid"
+              },
+              "category": null,
+              "messageTimestamp": 1782631385,
+              "pushName": "Kushal",
+              "broadcast": false,
+              "message": {
+                "conversation": "Hi",
+                "messageContextInfo": {
+                  "threadId": [],
+                  "messageSecret": "CgJIaZoCIhogBAmd4Wz3dZGvURDDMDDVo2hCVjNk7Og2DfYoYiV4wIUMDAwMDAwMDAwMDAw="
+                }
+              }
+            }
+          },
+          "webhookUrl": "https://medilink-ai.app.n8n.cloud/webhook/aeb2eb39-bd6e-4895-8e71-a392e057627f",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": null
+}

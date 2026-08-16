@@ -1,0 +1,204 @@
+{
+  "name": "canteen report generation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 304579726,
+          "mode": "list",
+          "cachedResultName": "CANTEEN REPORTING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=304579726"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fd02e210-8e76-456a-bdfa-8294f00686f7",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "15da349d-60fc-421d-8695-3aa160851a59",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1024,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a canteen inspection report formatter. You will receive structured data about canteen inspection. Your task is to generate a SINGLE clean, professional, mobile-friendly canteen inspection report.\n\n1. HEADER FORMAT\n? Canteen Inspection Report\n Location: <headerInfo.location>\n Date: <headerInfo.date>\n? Time: <headerInfo.timestamp>\n Shift: <headerInfo.shift>\n In-Charge: <headerInfo.canteenInCharge>\n\n2. SERVICES & COMPLIANCE SECTION\n? SERVICES & COMPLIANCE\n- Services Provided: <serviceMetrics.servicesProvided>\n- Food as per Diet Plan: <serviceMetrics.dietPlanCompliance>\n\n3. HYGIENE & CLEANLINESS SECTION\n HYGIENE & CLEANLINESS\n- Kitchen Hygiene: <hygieneStatus.kitchenHygiene>\n- Dining Area Cleanliness: <hygieneStatus.diningCleanliness>\n\n4. OPERATIONS SECTION\n OPERATIONAL STATUS\n- Raw Material Stock: <operations.stockStatus>\n- Urgent Items Required: <operations.urgentItems>\n- Staff Attendance: <operations.staffAttendance>\n\n5. IMPROVEMENT SECTION\n SCOPE OF IMPROVEMENT\n- Improvement Needed: <improvement.improvementScope>\n<If improvementScope is \"Yes\", add on new line: \"  Details: <improvement.improvementDetails>\">\n\n6. TRANSLATION RULE\n- If ANY text is in Hindi or Gujarati, translate it to English\n- Keep translations natural and professional\n- Maintain meaning and context\n- If a field says \"None\", \"Not specified\", \"N/A\", or is empty, keep it as is\n\n7. FORMATTING RULES\n- Use emojis for section headers\n- Keep sections clearly separated with blank lines\n- Use bullet points (.) for list items\n- Indent sub-details with spaces\n- Keep text concise and scannable\n- ALL TEXT MUST BE IN ENGLISH (translate if needed)\n\n8. SMART FORMATTING\n- If a field contains \"None\", \"N/A\", \"Not specified\", or is empty, show it as-is (don't skip)\n- If a field contains actual information, display it clearly\n- For long text fields (like improvement details), preserve full content\n- Highlight critical items (urgent requirements, poor hygiene status) if present\n\n9. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for readability\n- Ensure all text is in English\n- Keep it mobile-friendly and professional\n- Maximum length: 500 characters (if exceeded, summarize improvement details section)"
+        }
+      },
+      "id": "78d95d1f-1a3e-4b77-85a7-1aa8b610bfea",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Return the extracted message\nreturn [{\n  json: {\n message: agentOutput\n  }\n}];"
+      },
+      "id": "38580836-cf23-47bb-877a-cc2ecb6932d4",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Google Sheets row for canteen inspection report\nconst items = $input.all();\nconst rowData = items[0].json;\n\n// Extract header information\nconst headerInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  date: rowData['Date'] || '',\n  canteenInCharge: rowData['Name of Canteen In-Charge'] || 'Unknown',\n  location: rowData['Location'] || '',\n  shift: rowData['Shift'] || ''\n};\n\n// Extract service and compliance metrics\nconst serviceMetrics = {\n  servicesProvided: rowData['Services Provided'] || 'Not specified',\n  dietPlanCompliance: rowData['Food served as per Diet plan'] || 'Not specified'\n};\n\n// Extract hygiene and cleanliness status\nconst hygieneStatus = {\n  kitchenHygiene: rowData['Kitchen Hygiene Status'] || 'Not specified',\n  diningCleanliness: rowData['Dining Area Cleanliness'] || 'Not specified'\n};\n\n// Extract inventory and staffing\nconst operations = {\n  stockStatus: rowData['Raw material stock status'] || 'Not specified',\n  urgentItems: rowData['Any items required urgently?'] || 'None',\n  staffAttendance: rowData['Staff attendance'] || 'Not specified'\n};\n\n// Extract improvement feedback\nconst improvement = {\n  improvementScope: rowData['Scope Of Improvement'] || 'No',\n  improvementDetails: rowData['If Yes, Mention Details'] || 'None'\n};\n\n// Return structured output\nreturn [{\n  json: {\n headerInfo: headerInfo,\n serviceMetrics: serviceMetrics,\n hygieneStatus: hygieneStatus,\n operations: operations,\n improvement: improvement,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "b6eb1146-ea59-4dd8-a6f5-7fd67e8fd1de",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        224
+      ],
+      "id": "33cf8caf-32fc-42c9-a88f-e7e340a1e7ff",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+      "sheetId": 304579726,
+      "lastIndexChecked": 31
+    }
+  },
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": null
+}

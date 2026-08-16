@@ -1,0 +1,234 @@
+{
+  "name": "Daily Maintenace Autogeneration",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 685091630,
+          "mode": "list",
+          "cachedResultName": "DAILY MAINTAINCE ROOM WISE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=685091630"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        48
+      ],
+      "id": "7a189722-7ae0-4fd3-a7fe-f9ed4ad03c6d",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "633nVR5OoI34dvA8",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": $json.message } }}",
+        "options": {}
+      },
+      "id": "5bb555a9-7a28-4c18-b4c9-13c0a9f502c1",
+      "name": "Send Message to Group",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1024,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a facility checklist message formatter. You will receive structured data with headerInfo and checklist array. Your task is to generate a SINGLE clean, professional, mobile-friendly COMPLETE inspection summary message showing ALL items checked.\n\n1. HEADER FORMAT\nUse the following header structure:\n Room Inspection Report\n Supervisor: <headerInfo.supervisorName>\n Date: <headerInfo.date>\n? Time: <headerInfo.time>\n Shift: <headerInfo.shift>\n Floor: <headerInfo.floor>\n Room: <headerInfo.roomNumber>\n\n2. CHECKLIST PROCESSING\nProcess EVERY item in the checklist array. Each item has: question, answer, and reason fields.\n\nFor YES/OK/Available/Working answers:\n? <question>\n\nFor NO/Not Available/Not Working answers:\n? <question>\n Reason: <translate reason to English if in Hindi/Gujarati, or \"Not provided\" if empty>\n\nIMPORTANT TRANSLATION RULE:\n- If reason text is in Hindi or Gujarati, you MUST translate it to English\n- Keep the translation natural and professional\n- Maintain the meaning and context\n- If reason is empty/null for a NO answer, write \"Reason: Not provided\"\n\nFor empty/null answers: OMIT the item entirely\n\n3. FORMATTING RULES\n- Show ALL checklist items (both ? and ?)\n- Group related items logically by category:\n  . Electrical Systems\n  . Appliances\n  . IT Hardware & Connectivity\n  . Biomedical Equipment\n  . Patient Care\n  . Cleaning & Housekeeping\n  . Furniture & Fixtures\n  . Bathroom Amenities\n  . Plumbing\n  . Medical Outlets\n  . Entertainment (GTPL)\n- Add blank line between sections for readability\n- Use ? for working/available items\n- Use ? for broken/unavailable items with indented reason\n- ALL REASONS MUST BE IN ENGLISH (translate if needed)\n\n4. SUMMARY SECTION\nAt the end, add a summary:\n\n Summary:\n? Items OK: <count>\n? Issues Found: <count>\nStatus: <\"All Clear\" if 0 issues, or \"Attention Required\" if issues exist>\n\n5. OUTPUT RULES\n- Output ONLY the final message text\n- No JSON, no explanations, no markdown code blocks\n- Use proper line breaks for readability\n- Ensure all text is in English\n- Show the complete inspection - don't truncate or remove sections"
+        }
+      },
+      "id": "8a524bd1-f1e6-4d68-bd52-f35bd7752d01",
+      "name": "Format Checklist Message",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        448,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract the output text from the AI Agent response\nconst items = $input.all();\n\n// The AI Agent typically returns the response in the output field\nconst agentOutput = items[0].json.output || items[0].json.text || items[0].json.response || '';\n\n// Return the extracted message\nreturn [{\n  json: {\n message: agentOutput\n  }\n}];"
+      },
+      "id": "74a612d9-3560-4d20-934d-b8584e3cf4d3",
+      "name": "Extract Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Google Sheets row and pair checklist questions with their reason fields\nconst items = $input.all();\nconst rowData = items[0].json;\n\n// Extract header information from new structure\nconst headerInfo = {\n  timestamp: rowData['Timestamp'] || '',\n  date: rowData['DATE'] || '',\n  time: rowData['TIME'] || '',\n  shift: rowData['SHIFT'] || '',\n  floor: rowData['FLOOR'] || '',\n  roomNumber: rowData['ROOM NUMBER'] || '',\n  supervisorName: rowData['SUPERVISOR'] || ''\n};\n\n// Initialize checklist array\nconst checklist = [];\n\n// Get all column names\nconst columns = Object.keys(rowData);\n\n// Iterate through columns to find checklist questions and pair with reasons\nfor (let i = 0; i < columns.length; i++) {\n  const columnName = columns[i];\n \\n  // Skip header fields\n  if (['Timestamp', 'DATE', 'TIME', 'SHIFT', 'FLOOR', 'ROOM NUMBER', 'SUPERVISOR'].includes(columnName)) {\n continue;\n  }\n \\n  // Check if this is a checklist question (not a reason field)\n  if (!columnName.toLowerCase().includes('if no please specify')) {\n const answer = rowData[columnName];\n\\n // Look for the corresponding reason field (next column)\n let reason = '';\n\\n // Check if the next column is a reason field\n if (i + 1 < columns.length) {\n const nextColumn = columns[i + 1];\n if (nextColumn.toLowerCase().includes('if no please specify')) {\n reason = rowData[nextColumn] || '';\n }\n }\n\\n // Add to checklist if answer exists\n if (answer !== null && answer !== undefined && answer !== '') {\n checklist.push({\n question: columnName,\n answer: answer,\n reason: reason\n });\n }\n  }\n}\n\n// Return structured output\nreturn [{\n  json: {\n headerInfo: headerInfo,\n checklist: checklist,\n rawData: rowData\n  }\n}];"
+      },
+      "id": "68f351d9-70b2-48b2-93b8-a01a03991aea",
+      "name": "Pair Questions with Reasons",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        272
+      ],
+      "id": "ff5704ee-3bcf-4808-894d-06c13c8ed8e5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Pair Questions with Reasons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Checklist Message": {
+      "main": [
+        [
+          {
+            "node": "Extract Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Message": {
+      "main": [
+        [
+          {
+            "node": "Send Message to Group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pair Questions with Reasons": {
+      "main": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format Checklist Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": {
+    "node:Google Sheets Trigger": {
+      "documentId": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+      "sheetId": 685091630,
+      "lastIndexChecked": 64
+    }
+  },
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "2/22/2026 13:29:37",
+          "DATE": "2/22/2026",
+          "TIME": "12:00:00 AM",
+          "SHIFT": "MORNIG",
+          "FLOOR": "ICU",
+          "ROOM NUMBER": "ICU",
+          "SUPERVISOR": "NARAYAN",
+          "ALL ELECTRICAL WORKING (A/C , FAN , LIGHT, ELECTRIC BOARD, GYSER )": "YES",
+          "IF NO PLEASE SPECIFY,": "",
+          "ALL APPLIANCE WORKING PROPERLY (FRIDGE , MICROWAVE , TV )": "YES",
+          "ALL IT HARDWARE WORKING (COMPUTER, PRINTER, WIFI ,CCTV)": "YES",
+          "GTPL CHANNEL WORKING": "NO",
+          "PATENT CARE GIVEN  CLOTHES CHANGED , SPONGE DONE, SHAVING DONE": "YES",
+          "ALL BIOMEDICAL EQUIPMENT WORKING (MONITORS, CALL BELL NURSING, VENTILATORS, SPO2, BP MACHINE, THERMOMETER ETC)": "YES",
+          "ALL CLEANING DONE (DUSTING AND MOPPING)": "YES",
+          "ANY FURNITURE BROKEN ( TABLE , CHAIR , PATIENT BED, CURTAIN, BED SIDE TABLE, FOOD TABLE, SOFA, STRECHER, )": "YES",
+          "BATHROOMS SANITARY CLEANED AND HANDWASHED REFILLED, URINE POT , TOWELS PLACED, BUCKET, MUG,VOMIT BOWL,THUK DANI AVAILABLE": "YES",
+          "ANY WATER LEAKEAGE OR PLUMBING ISSUE": "NO",
+          "MEDICAL OUTLET WORKING (OXYGEN , SUCTION)": "YES"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

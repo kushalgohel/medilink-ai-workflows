@@ -1,0 +1,928 @@
+{
+  "name": "Raise Query Handler",
+  "nodes": [
+    {
+      "id": "rqh-trigger",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "rqh-route",
+      "name": "ROUTE BY STAGE",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "stage-submit",
+                    "leftValue": "={{ $json.current_stage }}",
+                    "rightValue": "query_raise_submit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rqh-prep-desc",
+      "name": "PREPARE DESCRIPTION",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst baileyId = d.baileyId || d.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id || '';\nconst description = d.userMessage || d.caption || '';\nconst imageDriveLink = (d.hasMedia && d.driveLink) ? d.driveLink : '';\nconst mediaBase64 = d.mediaBase64 || '';\nreturn [{ json: { ...d, baileyId, description, location: '', imageDriveLink, mediaBase64 } }];"
+      }
+    },
+    {
+      "id": "rqh-update-desc",
+      "name": "UPDATE DESCRIPTION STAGE",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        660,
+        180
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.sessionId || $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "query_raise_location"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ $json.newSessionData }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes:15}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "rqh-send-loc",
+      "name": "SEND ASK LOCATION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*Location Details*\n\nWhere is the issue located? Please mention the floor, room, and asset:\n\n(Example: \"Floor 2, Room 204, AC Unit\")"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rqh-prep-loc",
+      "name": "PREPARE LOCATION",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        320
+      ],
+      "parameters": {
+        "jsCode": "const sd = $json.session_data || {};\nconst newSd = { ...sd, location: $json.userMessage };\nreturn [{ json: { ...$json, newSessionData: JSON.stringify(newSd) } }];"
+      }
+    },
+    {
+      "id": "rqh-update-loc",
+      "name": "UPDATE LOCATION STAGE",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        660,
+        320
+      ],
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.sessionId || $json.id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "query_raise_awaiting_image"
+            },
+            {
+              "fieldId": "session_data",
+              "fieldValue": "={{ $json.newSessionData }}"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes:15}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "rqh-send-img",
+      "name": "SEND ASK IMAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        880,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId || $json.bailey_id || $('Execute Workflow Trigger').first().json.baileyId || $('Execute Workflow Trigger').first().json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "*Attach Image (Optional)*\n\nPlease send a photo of the issue, or type *skip* if no image is available."
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "rqh-prep-reg",
+      "name": "PREPARE REGISTRATION",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const sd = (typeof $json.session_data === 'string') ? JSON.parse($json.session_data || '{}') : ($json.session_data || {});\nconst description = $json.description || sd.description || '';\nconst floor = $json.floor || sd.floor || '';\nconst room = $json.room || sd.room || '';\nconst asset = $json.asset || sd.asset || '';\nconst imageDriveLink = $json.imageDriveLink || '';\nreturn [{ json: { ...$json, description, floor, room, asset, imageDriveLink } }];"
+      }
+    },
+    {
+      "id": "rqh-get-ids",
+      "name": "GET ALL QUERY IDS",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        660,
+        460
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "id": "rqh-gen-id",
+      "name": "GENERATE QUERY ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nlet maxId = 0;\nfor (const item of allItems) {\n  const qId = (item.json.query_id || '').toString().trim();\n  const match = qId.match(/^Q-?(\\d+)$/i);\n  if (match) {\n const num = parseInt(match[1]);\n if (num > maxId) maxId = num;\n  }\n}\nconst nextId = 'Q-' + String(maxId + 1).padStart(3, '0');\nconst prepData = $('PREPARE REGISTRATION').first().json;\nreturn [{ json: { ...prepData, queryId: nextId } }];"
+      }
+    },
+    {
+      "id": "rqh-lookup-name",
+      "name": "LOOKUP RAISER NAME",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1100,
+        460
+      ],
+      "alwaysOutputData": true,
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Contact details"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $json.baileyId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "id": "rqh-build-row",
+      "name": "BUILD QUERY ROW",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        460
+      ],
+      "parameters": {
+        "jsCode": "const raiserName = $json.NAME || $json.name || 'Unknown';\nconst prepData = $('GENERATE QUERY ID').first().json;\nreturn [{ json: { ...prepData, raiserName } }];"
+      }
+    },
+    {
+      "id": "rqh-append",
+      "name": "APPEND TO QUERY LOG",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1540,
+        460
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Query Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query_id": "={{ $json.queryId }}",
+            "raised_by_id": "={{ $json.baileyId }}",
+            "raised_by_name": "={{ $json.raiserName }}",
+            "raised_at": "={{ $now.toISO() }}",
+            "description": "={{ $json.description }}",
+            "floor": "={{ $json.floor }}",
+            "room": "={{ $json.room }}",
+            "asset": "={{ $json.asset }}",
+            "image_drive_link": "={{ $json.imageDriveLink }}",
+            "status": "OPEN",
+            "fixed_by_id": "",
+            "fixed_by_name": "",
+            "fixed_at": "",
+            "fix_notes": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "query_id",
+              "displayName": "query_id",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "raised_by_id",
+              "displayName": "raised_by_id",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "raised_by_name",
+              "displayName": "raised_by_name",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "raised_at",
+              "displayName": "raised_at",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "floor",
+              "displayName": "floor",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "room",
+              "displayName": "room",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "asset",
+              "displayName": "asset",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "image_drive_link",
+              "displayName": "image_drive_link",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "fixed_by_id",
+              "displayName": "fixed_by_id",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "fixed_by_name",
+              "displayName": "fixed_by_name",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "fixed_at",
+              "displayName": "fixed_at",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            },
+            {
+              "id": "fix_notes",
+              "displayName": "fix_notes",
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "required": false,
+              "defaultMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "id": "rqh-send-group",
+      "name": "SEND TO GROUP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1760,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": \"120363039084672809@g.us\", \"text\": \"*New Query Raised*\\n\\nQuery ID: \" + $('BUILD QUERY ROW').first().json.queryId + \"\\n\" + $('BUILD QUERY ROW').first().json.description + \"\\nFloor: \" + ($('BUILD QUERY ROW').first().json.floor || '-') + \"\\nRoom: \" + ($('BUILD QUERY ROW').first().json.room || '-') + \"\\nAsset: \" + ($('BUILD QUERY ROW').first().json.asset || '-') + \"\\nRaised by: \" + $('BUILD QUERY ROW').first().json.raiserName + \"\\nStatus: OPEN\", \"image\": $('BUILD QUERY ROW').first().json.mediaBase64 || '' } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "rqh-send-confirm",
+      "name": "SEND CONFIRMATION",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1980,
+        460
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"to\": $('PREPARE DESCRIPTION').first().json.baileyId, \"text\": \"*Query Registered!*\\n\\nQuery ID: *\" + $('BUILD QUERY ROW').first().json.queryId + \"*\\nIssue: \" + $('BUILD QUERY ROW').first().json.description + \"\\nFloor: \" + ($('BUILD QUERY ROW').first().json.floor || '-') + \"\\nRoom: \" + ($('BUILD QUERY ROW').first().json.room || '-') + \"\\nAsset: \" + ($('BUILD QUERY ROW').first().json.asset || '-') + \"\\nRaised by: \" + $('BUILD QUERY ROW').first().json.raiserName + \"\\n\\nStatus: *OPEN* - Our team will address it soon.\\n\\nType *menu* to return to the main menu.\" } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "rqh-reset",
+      "name": "RESET TO MAIN MENU",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        460
+      ],
+      "parameters": {
+        "tableId": "active_sessions",
+        "operation": "delete",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyValue": "={{ $('BUILD QUERY ROW').first().json.id || $('Execute Workflow Trigger').first().json.id }}",
+              "condition": "eq",
+              "keyName": "id"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "id": "extract-with-ai",
+      "name": "EXTRACT WITH AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -13500,
+        37200
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'system', content: 'You are an assistant that extracts structured information from hospital maintenance issue reports written in English, Hindi, or Gujarati. Extract the following fields and respond ONLY with valid JSON (no markdown, no explanation):\\n- description: a short English summary of what the problem is\\n- floor: floor name or number mentioned (e.g. \"3rd floor\", \"Ground\") or empty string\\n- room: room name or number mentioned (e.g. \"Room 203\", \"ICU\", \"OT\") or empty string\\n- asset: the item that needs fixing (e.g. \"AC\", \"Light\", \"Lift\", \"Water Cooler\") or empty string\\n\\nExample output: {\\\"description\\\":\\\"AC not working\\\",\\\"floor\\\":\\\"\\\",\\\"room\\\":\\\"Room 203\\\",\\\"asset\\\":\\\"AC\\\"}' }, { role: 'user', content: $json.description || $json.userMessage || '' }], temperature: 0, max_tokens: 150 }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "parse-ai-response",
+      "name": "PARSE AI RESPONSE",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -13300,
+        37200
+      ],
+      "parameters": {
+        "jsCode": "const resp = $input.first().json;\nconst content = (resp.choices && resp.choices[0] && resp.choices[0].message) ? resp.choices[0].message.content.trim() : '';\nconst pd = $('PREPARE DESCRIPTION').first().json;\nlet extracted = { description: pd.description || pd.userMessage || '', floor: '', room: '', asset: '' };\ntry {\n  const clean = content.replace(/```json|```/g, '').trim();\n  const parsed = JSON.parse(clean);\n  extracted.description = parsed.description || extracted.description;\n  extracted.floor = parsed.floor || '';\n  extracted.room = parsed.room || '';\n  extracted.asset = parsed.asset || '';\n} catch(e) {}\nreturn [{ json: { ...pd, description: extracted.description, floor: extracted.floor, room: extracted.room, asset: extracted.asset } }];"
+      }
+    },
+    {
+      "id": "5685df48-79d2-4ea3-af5e-62e111e69b5b",
+      "name": "PREPARE IMAGE BINARY",
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst mediaBase64 = data.mediaBase64 || '';\nif (!mediaBase64) {\n  return [{ json: { ...data, hasMediaToUpload: false } }];\n}\nconst mimeType = data.mediaMimeType || 'image/jpeg';\nconst ext = (mimeType.split('/')[1] || 'jpeg').split(';')[0];\nconst fileName = `image_${Date.now()}.${ext}`;\nconst buffer = Buffer.from(mediaBase64, 'base64');\nconst binaryData = await this.helpers.prepareBinaryData(buffer, fileName, mimeType);\nreturn [{ json: { ...data, hasMediaToUpload: true }, binary: { data: binaryData } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2400,
+        400
+      ],
+      "typeVersion": 2
+    },
+    {
+      "id": "99d44940-0a6c-47b0-9e84-447e5e7cbe7b",
+      "name": "IF UPLOAD IMAGE",
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "version": 3,
+            "typeValidation": "strict",
+            "leftValue": "",
+            "caseSensitive": true
+          },
+          "conditions": [
+            {
+              "operator": {
+                "operation": "true",
+                "type": "boolean"
+              },
+              "id": "iu-1",
+              "leftValue": "={{ $json.hasMediaToUpload }}"
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2640,
+        400
+      ],
+      "typeVersion": 2
+    },
+    {
+      "id": "36b22542-7322-419c-b01c-aba157a60369",
+      "name": "UPLOAD IMAGE TO DRIVE",
+      "parameters": {
+        "operation": "upload",
+        "folderId": {
+          "cachedResultName": "/ (Root folder)",
+          "__rl": true,
+          "value": "root",
+          "mode": "list"
+        },
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        2880,
+        300
+      ],
+      "typeVersion": 3
+    },
+    {
+      "id": "1851dbf8-3b5d-4884-81f1-4c005b53b9c6",
+      "name": "SET DRIVE LINK",
+      "parameters": {
+        "jsCode": "const driveFileId = $json.id;\nconst driveLink = `https://drive.google.com/file/d/${driveFileId}/view`;\nconst prev = $('PREPARE IMAGE BINARY').item.json;\nreturn [{ json: { ...prev, imageDriveLink: driveLink, hasMediaToUpload: false } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "position": [
+        3120,
+        300
+      ],
+      "typeVersion": 2
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "ROUTE BY STAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ROUTE BY STAGE": {
+      "main": [
+        [
+          {
+            "node": "PREPARE DESCRIPTION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE DESCRIPTION": {
+      "main": [
+        [
+          {
+            "node": "EXTRACT WITH AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXTRACT WITH AI": {
+      "main": [
+        [
+          {
+            "node": "PARSE AI RESPONSE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PARSE AI RESPONSE": {
+      "main": [
+        [
+          {
+            "node": "PREPARE IMAGE BINARY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE REGISTRATION": {
+      "main": [
+        [
+          {
+            "node": "GET ALL QUERY IDS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET ALL QUERY IDS": {
+      "main": [
+        [
+          {
+            "node": "GENERATE QUERY ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GENERATE QUERY ID": {
+      "main": [
+        [
+          {
+            "node": "LOOKUP RAISER NAME",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LOOKUP RAISER NAME": {
+      "main": [
+        [
+          {
+            "node": "BUILD QUERY ROW",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BUILD QUERY ROW": {
+      "main": [
+        [
+          {
+            "node": "APPEND TO QUERY LOG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "APPEND TO QUERY LOG": {
+      "main": [
+        [
+          {
+            "node": "SEND TO GROUP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND TO GROUP": {
+      "main": [
+        [
+          {
+            "node": "SEND CONFIRMATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND CONFIRMATION": {
+      "main": [
+        [
+          {
+            "node": "RESET TO MAIN MENU",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PREPARE IMAGE BINARY": {
+      "main": [
+        [
+          {
+            "node": "IF UPLOAD IMAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF UPLOAD IMAGE": {
+      "main": [
+        [
+          {
+            "node": "UPLOAD IMAGE TO DRIVE",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PREPARE REGISTRATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPLOAD IMAGE TO DRIVE": {
+      "main": [
+        [
+          {
+            "node": "SET DRIVE LINK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SET DRIVE LINK": {
+      "main": [
+        [
+          {
+            "node": "PREPARE REGISTRATION",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "Asia/Kolkata",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": null
+}

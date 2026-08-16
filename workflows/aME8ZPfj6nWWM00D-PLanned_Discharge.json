@@ -1,0 +1,650 @@
+{
+  "name": "PLanned Discharge",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1104,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        }
+      },
+      "id": "e5652f41-d2dc-4f2d-be05-f97e76a86f80",
+      "name": "Get Session Data",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        240
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Patient Admission",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "ca268172-cb9d-47b3-973a-97b14a58e455",
+      "name": "Get All Admitted Patients",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -656,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Matching Logic for Patient Discharge by CODE or ROOM NUMBER\nconst userInput = ($('When Executed by Another Workflow').item.json.userMessage || '').toUpperCase().trim();\nconst allPatients = $input.all();\n\n// Find exact match by CODE or ROOM NUMBER\nlet matchedPatient = null;\n\nfor (const patient of allPatients) {\n  const patientCode = (patient.json['CODE '] || '').toString().toUpperCase().trim();\n  const roomNumber = (patient.json['ROOM NUMBER'] || '').toString().toUpperCase().trim();\n\n  // Check for exact match with CODE or ROOM NUMBER\n  if (userInput === patientCode || userInput === roomNumber) {\n    matchedPatient = patient.json;\n    break;\n  }\n}\n\n// Get current Indian time (let toLocaleTimeString handle IST conversion)\nconst now = new Date();\n\nconst dischargeDate = now.toLocaleDateString('en-GB', {\n  day: '2-digit',\n  month: '2-digit',\n  year: 'numeric',\n  timeZone: 'Asia/Kolkata'\n}).split('/').join('-');\n\nconst dischargeTime = now.toLocaleTimeString('en-GB', {\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: false,\n  timeZone: 'Asia/Kolkata'\n});\n\nif (matchedPatient) {\n  return [{\n    json: {\n      matchFound: true,\n      patientCode: matchedPatient['CODE '],\n      patientName: matchedPatient['PATIENT NAME'],\n      roomNumber: matchedPatient['ROOM NUMBER'],\n      admissionDate: matchedPatient['DATE'],\n      admissionTime: matchedPatient['TIME'],\n      consultingDoctor: matchedPatient['CONSULTING DOCTOR'],\n      dischargeDate: dischargeDate,\n      dischargeTime: dischargeTime,\n      userInput: userInput,\n      baileyId: $('When Executed by Another Workflow').item.json.baileyId,\n      sessionId: $('Get Session Data').item.json.id\n    }\n  }];\n} else {\n  return [{\n    json: {\n      matchFound: false,\n      userInput: userInput,\n      baileyId: $('When Executed by Another Workflow').item.json.baileyId,\n      sessionId: $('Get Session Data').item.json.id,\n      errorMessage: `No matching patient found for \"${userInput}\".\\n\\nPlease check the patient CODE or ROOM NUMBER and try again.\\n\\nYou can:\\n- Enter the patient CODE (e.g. 2627XXXXX)\\n- Enter the ROOM NUMBER\\n- Type 'menu' to return to main menu`\n    }\n  }];\n}"
+      },
+      "id": "fff7e4bc-a992-4e5f-8855-a7e2af098dc3",
+      "name": "Fuzzy Match Patient",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.matchFound }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "105f8799-1fa1-4455-9561-8422b703634d",
+      "name": "Match Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Get Session Data').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "85bd396c-6c68-4250-bd55-93221f6e05c1",
+      "name": "Delete Session",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        240,
+        144
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.bailey_id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*PATIENT PLANNED DISCHARGE RECORDED*\\n\\n*Patient Details*\\nCode: \" + $('Fuzzy Match Patient').item.json.patientCode + \"\\nName: \" + $('Fuzzy Match Patient').item.json.patientName + \"\\nRoom: \" + $('Fuzzy Match Patient').item.json.roomNumber + \"\\nDoctor: \" + $('Fuzzy Match Patient').item.json.consultingDoctor + \"\\nAdmission Date: \" + $('Fuzzy Match Patient').item.json.admissionDate + \"\\nDischarge Date: \" + $('Fuzzy Match Patient').item.json.dischargeDate + \"\\nDischarge Time: \" + $('Fuzzy Match Patient').item.json.dischargeTime + \"\\n\\nDischarge successfully logged!\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2c9c54d0-27b8-4477-a5eb-1a4fc7b54dc8",
+      "name": "Send Success Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        464,
+        144
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.errorMessage }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5fd5401b-a871-4a68-a319-6c9b2a89441f",
+      "name": "Send Error Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        16,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "active_sessions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.sessionId }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "current_stage",
+              "fieldValue": "awaiting_patient_name_planned"
+            },
+            {
+              "fieldId": "last_activity",
+              "fieldValue": "={{ $now.toISO() }}"
+            },
+            {
+              "fieldId": "expires_at",
+              "fieldValue": "={{ $now.plus({minutes: 10}).toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "6025b1db-4c06-4db3-ad62-963b519a3024",
+      "name": "Update Session - Keep Alive",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        240,
+        336
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "Mj2reCy4hl3xOGZV",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA",
+          "mode": "list",
+          "cachedResultName": "For All Staff New",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Patient Admission",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SsSua8QB5g_u080OToYAmhmCnFuavTyaoZ1VJs9cUNA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "QUERY": "PLANNED DISCHARGE",
+            "DISCHARGE DAY": "={{ $json.dischargeDate }}",
+            "DISCHARGE TIME": "={{ DateTime.fromISO($json.dischargeTime, { zone: 'utc' })\n .setZone('Asia/Kolkata')\n .toFormat('HH:mm') }}",
+            "CODE ": "={{ $json.patientCode }}"
+          },
+          "matchingColumns": [
+            "CODE "
+          ],
+          "schema": [
+            {
+              "id": "CODE ",
+              "displayName": "CODE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PATIENT NAME",
+              "displayName": "PATIENT NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "QUERY",
+              "displayName": "QUERY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DATE",
+              "displayName": "DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "TIME",
+              "displayName": "TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "CONSULTING DOCTOR",
+              "displayName": "CONSULTING DOCTOR",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "REFERENCE",
+              "displayName": "REFERENCE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ROOM NUMBER",
+              "displayName": "ROOM NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "WARD CATEGORY",
+              "displayName": "WARD CATEGORY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "OT",
+              "displayName": "OT",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PATIENT TYPE (Optional)",
+              "displayName": "PATIENT TYPE (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "PAYMENT TILL DATE",
+              "displayName": "PAYMENT TILL DATE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "MOBILE NUMBER (Optional)",
+              "displayName": "MOBILE NUMBER (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "REMARKS (Optional)",
+              "displayName": "REMARKS (Optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "DISCHARGE DAY",
+              "displayName": "DISCHARGE DAY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DISCHARGE TIME",
+              "displayName": "DISCHARGE TIME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        0,
+        144
+      ],
+      "id": "9a9d16d0-7e15-4581-9007-c619cd2d5420",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "120363039084672809@g.us"
+            },
+            {
+              "name": "text",
+              "value": "={{ \"*PATIENT PLANNED DISCHARGE RECORDED*\\n\\n*Patient Details*\\nCode: \" + $('Fuzzy Match Patient').item.json.patientCode + \"\\nName: \" + $('Fuzzy Match Patient').item.json.patientName + \"\\nRoom: \" + $('Fuzzy Match Patient').item.json.roomNumber + \"\\nDoctor: \" + $('Fuzzy Match Patient').item.json.consultingDoctor + \"\\nAdmission Date: \" + $('Fuzzy Match Patient').item.json.admissionDate + \"\\nDischarge Date: \" + $('Fuzzy Match Patient').item.json.dischargeDate + \"\\nDischarge Time: \" + $('Fuzzy Match Patient').item.json.dischargeTime + \"\\n\\nDischarge successfully logged!\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dcd8ca90-389d-4159-b5fd-7dde565de0df",
+      "name": "Send Success Message1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        464,
+        -16
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Session Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Session Data": {
+      "main": [
+        [
+          {
+            "node": "Get All Admitted Patients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Admitted Patients": {
+      "main": [
+        [
+          {
+            "node": "Fuzzy Match Patient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fuzzy Match Patient": {
+      "main": [
+        [
+          {
+            "node": "Match Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Found?": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Session": {
+      "main": [
+        [
+          {
+            "node": "Send Success Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Success Message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Error Message": {
+      "main": [
+        [
+          {
+            "node": "Update Session - Keep Alive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Delete Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "146664979464299@lid",
+          "sessionId": "8dc3ff21-7b13-4b38-b6c4-0a0bc3fac1c2",
+          "userMessage": "26271001",
+          "current_stage": "awaiting_patient_name_planned",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {
+            "step": "awaiting_patient_name",
+            "workflow": "patient_discharge",
+            "timestamp": "2026-06-28T15:27:12.205Z"
+          },
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "",
+          "timestamp": "2026-06-28T15:27:15.328Z",
+          "id": "8dc3ff21-7b13-4b38-b6c4-0a0bc3fac1c2",
+          "bailey_id": "146664979464299@lid",
+          "phone_number": "146664979464299@lid",
+          "current_workflow": "patient_discharge",
+          "started_at": "2026-06-28T15:26:55.032+00:00",
+          "last_activity": "2026-06-28T15:27:12.206+00:00",
+          "expires_at": "2026-06-28T15:37:12.207+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}

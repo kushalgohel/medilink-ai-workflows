@@ -1,0 +1,135 @@
+{
+  "name": "Text classification",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        0
+      ],
+      "id": "e57bbae0-5889-4abb-ac30-8d4468c9385e",
+      "name": "When chat message received",
+      "webhookId": "bb2d0a57-e5ad-4ea6-807c-09202a135736"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.chatInput }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Medilink all staff new..",
+              "description": "The All Staff New group is used exclusively for all messages related to indoor patient management and daily hospital reporting.\nAny message that contains information about patient admission, patient discharge, or daily indoor reports belongs to this group.\n\nMessages in this group may include:\n\n1. Patient Admission Information\n\nNew patient added\n\nRoom allocation\n\nConsulting doctor\n\nWard category (ICCU, General, Semi-Special, Single, Suite)\n\nPatient details required for admission sheet\n\nExamples:\n“Admit this patient”, “New admission in room 305”.\n\n2. Patient Discharge Information\n\nPatient leaving hospital\n\nCashless discharge\n\nCorporate discharge\n\nDischarge confirmation\n\nRemoval from indoor status\n\nExamples:\n“Discharge completed”, “Patient going home”.\n\n3. Daily Indoor Reports\n\nReports sent 3 times a day:\n\nMorning (8 AM)\n\nEvening (4 PM)\n\nNight (8–9 PM)\n\nThese reports typically include:\n\nTotal indoor patients\n\nRoom-wise patient list\n\nPatient name + consulting doctor\n\nNew admissions\n\nTotal discharges\n\nCashless patients & cashless discharges\n\nTotal OPD\n\nTotal Surgery Today & Planned OT\n\nOxygen bottle counts (Full, Empty, Running)\n\nB-Type cylinder counts\n\nExamples:\n“Morning report – total patients 14”,\n“Night report new admission 01”.\n\n4. Related Operational Updates\n\nMessages related to indoor operations such as:\n\nRoom shifting\n\nUpdating doctor information\n\nWard category corrections\n\nOxygen cylinder updates\n\nPatient count summaries"
+            },
+            {
+              "category": "Medilink maintains reports group",
+              "description": "All the queries related to the maintenaance - repairing, cleaning, etc."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "ab02aeef-d134-4e28-861f-890fc1a944b8",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "groq/compound",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        208,
+        176
+      ],
+      "id": "f5b81989-a472-42ea-8e3c-77cc06bbb779",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "7g3jmcXNW8izeBJK",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/7g3jmcXNW8izeBJK",
+          "cachedResultName": "Patient Admission and Discharge Flow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        -96
+      ],
+      "id": "f05a91cb-010d-46ae-95f9-7c58bed8f688",
+      "name": "Call 'Patient Admission and Discharge Flow'"
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Call 'Patient Admission and Discharge Flow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 0,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

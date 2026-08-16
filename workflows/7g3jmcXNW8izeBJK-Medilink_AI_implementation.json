@@ -1,0 +1,891 @@
+{
+  "name": "Medilink-AI-implementation",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        11920
+      ],
+      "id": "a36f1914-92f2-4180-a25a-01db70494dec",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.body.text || $json.body.caption || \"\" }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "Medilink maintenance reports group",
+              "description": "All the queries related to the maintenance - repairing, cleaning, etc."
+            },
+            {
+              "category": "Query",
+              "description": "Questions that may be related to any kind of query from the user."
+            },
+            {
+              "category": "Maintenance",
+              "description": "If the message received is realted to a repairment of any thing that is broken, to be repaired or such query"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        -1072,
+        11632
+      ],
+      "id": "8693bb36-666e-48fb-8569-02894bbb175a",
+      "name": "Group Classifier"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "aeb2eb39-bd6e-4895-8e71-a392e057627f",
+        "options": {
+          "responseData": "Your query has been registered."
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1520,
+        11936
+      ],
+      "id": "f1aaeeca-678e-465f-acb7-d9b8029cd50e",
+      "name": "Webhook",
+      "webhookId": "aeb2eb39-bd6e-4895-8e71-a392e057627f"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.body.from }}",
+              "rightValue": "146664979464299@lid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c04ba86-b37e-4ad6-84b7-51d0138973ec",
+      "name": "Filter by Group ID",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -1296,
+        11936
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"{{ $json.body.from }}\",\n  \"text\": \"Dear User,\\n\\nThis is to confirm that your message has been received and processed successfully by our system.\\n\\nStatus: Completed\\nDate: {{ $now.toFormat('dd-MM-yyyy') }}\\nTime: {{ $now.toFormat('hh:mm a') }}\\n\\nAll relevant data has been recorded and appropriate personnel have been notified.\\n\\nShould you have any questions, please do not hesitate to contact us.\\n\\nThank you for your cooperation.\\n\\nRegards,\\n*Medilink Hospital Management System*\"\n}",
+        "options": {}
+      },
+      "id": "dd4da155-908f-4b0d-b0bc-45c8fde88f3b",
+      "name": "Send Message Back5",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1008,
+        12096
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA",
+          "mode": "list",
+          "cachedResultName": "Details for id's",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Contact details",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12mx2vOGV3rh216bSX4P4DssBFFYxP2c9di1457wYZZA/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "ID",
+              "lookupValue": "={{ $json.body.from }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -544,
+        11648
+      ],
+      "id": "84740a5f-b6a3-43b5-a6b5-468c45f87816",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "text": "={{ $('Webhook').item.json.body.text || $('Webhook').item.json.body.caption || '' }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "QUERY_DESCRIPTION",
+              "description": "The full text description of the maintenance query or issue being reported",
+              "required": true
+            },
+            {
+              "name": "STATUS",
+              "description": "Determine if this message is OPENING a new query or CLOSING an existing query. Look for keywords like: open, new, issue, problem, broken, not working (for OPEN) or closed, fixed, resolved, completed, done (for CLOSED). Return either OPEN or CLOSED",
+              "required": true
+            },
+            {
+              "name": "UNIQUE_IDENTIFIER",
+              "description": "Create a unique identifier for this query based on the description - use first 3-4 words of the issue description in lowercase with underscores, e.g., ac_not_working or light_broken_room_5",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "28309111-2104-4b36-b22a-d3aac3861312",
+      "name": "Extract Query Details",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        11648
+      ]
+    },
+    {
+      "parameters": {
+        "model": "groq/compound",
+        "options": {}
+      },
+      "id": "f16fbafa-f527-437c-8d1e-1acc56c9254c",
+      "name": "Query Extractor Groq Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        11856
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "mrpY9toASzgbLj1l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get current time in IST (UTC+5:30)\nconst now = new Date();\nconst istOffset = 5.5 * 60 * 60 * 1000;\nconst istTime = new Date(now.getTime() + istOffset);\n\nconst indianDate = istTime.toLocaleDateString('en-GB', {\n  day: '2-digit',\n  month: '2-digit',\n  year: 'numeric',\n  timeZone: 'Asia/Kolkata'\n}).split('/').join('-');\n\nconst indianTime = istTime.toLocaleTimeString('en-GB', {\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: false,\n  timeZone: 'Asia/Kolkata'\n});\n\nreturn $input.all().map(item => ({\n  json: {\n ...item.json,\n indianDate,\n indianTime\n  }\n}));"
+      },
+      "id": "8d6cf38f-f835-4d87-b4cc-7d3551657068",
+      "name": "Convert to Indian Time",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        11664
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.body.hasMedia }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5aff5cfa-e9b3-4611-8997-956cb2b6e4df",
+      "name": "Check if Image Present",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        11664
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Webhook').item.json.body.fileName || 'maintenance_image_' + $now.toFormat('yyyyMMdd_HHmmss') }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1od3-aQQa9TLSKajQ52YVA6uAu2Ot_BPj",
+          "mode": "list",
+          "cachedResultName": "QUERY FOR MAINTENANCE",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1od3-aQQa9TLSKajQ52YVA6uAu2Ot_BPj"
+        },
+        "options": {}
+      },
+      "id": "ba91fd47-54ae-4184-b68e-c15260e0c9f9",
+      "name": "Upload Image to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        960,
+        11552
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "dc1jAs1z0qvYohsd",
+          "name": "medilink drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 182107897,
+          "mode": "list",
+          "cachedResultName": "MAINTENANCE QUERY",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=182107897"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "QUERY TEXT DESCRIPTION",
+              "lookupValue": "={{ $('Convert to Indian Time').item.json.output.UNIQUE_IDENTIFIER }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0e8b7ca3-3419-49fb-9a89-06db0a593683",
+      "name": "Check Existing Query",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1216,
+        11664
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.row_number !== undefined && $json.row_number !== null }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f643a09d-49ed-47fb-b9e7-9046d97df54a",
+      "name": "Query Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        11664
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "182107897"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "DATE ": "={{ $json.indianDate }}",
+            "RAISED BY NAME": "={{ $('Get row(s) in sheet1').item.json.NAME }}",
+            "RAISED BY ID": "={{ $('Get row(s) in sheet1').item.json.ID }}",
+            "QUERY TEXT DESCRIPTION": "={{ $json.output.UNIQUE_IDENTIFIER }}",
+            "QUERY IMAGE": "={{ $('Check if Image Present').item.json.body.hasMedia ? $('Upload Image to Drive').item.json.webViewLink : '' }}",
+            "STATUS (OPEN/CLOSED)": "={{ $json.output.STATUS }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "DATE ",
+              "displayName": "DATE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY NAME",
+              "displayName": "RAISED BY NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY ID",
+              "displayName": "RAISED BY ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY TEXT DESCRIPTION",
+              "displayName": "QUERY TEXT DESCRIPTION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY IMAGE",
+              "displayName": "QUERY IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS (OPEN/CLOSED)",
+              "displayName": "STATUS (OPEN/CLOSED)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IF CLOSED, IMAGE",
+              "displayName": "IF CLOSED, IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NO. OF TIMES FOLLOWED UP",
+              "displayName": "NO. OF TIMES FOLLOWED UP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1ccc58ee-d0ca-4818-98e1-142ee8f692d3",
+      "name": "Append New Query",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1664,
+        11568
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "182107897"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "STATUS (OPEN/CLOSED)": "={{ $json.output.STATUS }}",
+            "IF CLOSED, IMAGE": "={{ $('Check if Image Present').item.json.body.hasMedia ? $('Upload Image to Drive').item.json.webViewLink : '' }}"
+          },
+          "matchingColumns": [
+            "QUERY TEXT DESCRIPTION"
+          ],
+          "schema": [
+            {
+              "id": "DATE ",
+              "displayName": "DATE ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY NAME",
+              "displayName": "RAISED BY NAME",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RAISED BY ID",
+              "displayName": "RAISED BY ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY TEXT DESCRIPTION",
+              "displayName": "QUERY TEXT DESCRIPTION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "QUERY IMAGE",
+              "displayName": "QUERY IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "STATUS (OPEN/CLOSED)",
+              "displayName": "STATUS (OPEN/CLOSED)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IF CLOSED, IMAGE",
+              "displayName": "IF CLOSED, IMAGE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NO. OF TIMES FOLLOWED UP",
+              "displayName": "NO. OF TIMES FOLLOWED UP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "52ec1637-ea1f-48b7-a3a2-fa51f2bcb050",
+      "name": "Update Existing Query",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1664,
+        11760
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"120363405281096635@g.us\",\n  \"text\": \"*MAINTENANCE QUERY {{ $json.output.STATUS }}*\\n\\n*Query Details:*\\n--------------------\\nDescription: {{ $json.output.QUERY_DESCRIPTION }}\\nDate: {{ $json.indianDate }}\\nTime: {{ $json.indianTime }}\\n\\n*Raised By:*\\n--------------------\\nName: {{ $('Get row(s) in sheet1').item.json.NAME }}\\nID: {{ $('Get row(s) in sheet1').item.json.ID }}\\n\\n{{ $json.output.STATUS === 'OPEN' ? 'Your maintenance query has been logged successfully. Our team will address it shortly.' : 'This query has been marked as CLOSED. Thank you for the update!' }}\\n\\nRegards,\\n*Medilink Maintenance Team*\"\n}",
+        "options": {}
+      },
+      "id": "e607f933-51d5-487c-87d5-174ca81fa651",
+      "name": "Send Confirmation Message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1984,
+        11632
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "body.mediaBase64",
+        "options": {
+          "fileName": "={{ $('Webhook').item.json.body.fileName || 'maintenance_image.jeg' }}",
+          "mimeType": "image/jpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        11568
+      ],
+      "id": "d13c7723-7426-4c54-ac01-f2f01f4175cf",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a55a002e-2c1e-4bd0-b195-8a5e84730ede",
+              "name": "body.hasMedia",
+              "value": "={{ $('Webhook').item.json.body.hasMedia }}",
+              "type": "boolean"
+            },
+            {
+              "id": "0eba46a9-e6d2-45b2-ad19-7c954413dc33",
+              "name": "body.mediaBase64",
+              "value": "={{ $('Webhook').item.json.body.mediaBase64 }}",
+              "type": "string"
+            },
+            {
+              "id": "d4f4a813-c1fc-455f-b5c3-8859da7069c5",
+              "name": "body.mediaDataUri",
+              "value": "={{ $('Webhook').item.json.body.mediaDataUri }}",
+              "type": "string"
+            },
+            {
+              "id": "0364280b-8f7d-435e-a124-05876532cb38",
+              "name": "body.mediaMimeType",
+              "value": "={{ $('Filter by Group ID').item.json.body.mediaMimeType }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        11664
+      ],
+      "id": "ba8a0e62-42ea-45cf-98ad-a951abff8a9f",
+      "name": "Edit Fields"
+    }
+  ],
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Group Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Group Classifier": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Filter by Group ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by Group ID": {
+      "main": [
+        [
+          {
+            "node": "Group Classifier",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Message Back5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Extract Query Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Extractor Groq Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Query Details",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Query Details": {
+      "main": [
+        [
+          {
+            "node": "Convert to Indian Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Indian Time": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Image Present": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check Existing Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Image to Drive": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Query": {
+      "main": [
+        [
+          {
+            "node": "Query Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Exists": {
+      "main": [
+        [
+          {
+            "node": "Update Existing Query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append New Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Existing Query": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append New Query": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload Image to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Check if Image Present",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {},
+  "triggerCount": 1,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

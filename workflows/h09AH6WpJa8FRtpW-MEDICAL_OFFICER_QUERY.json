@@ -1,0 +1,238 @@
+{
+  "name": "MEDICAL OFFICER QUERY",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        592
+      ],
+      "id": "bd668769-252e-4b91-a869-31155e15410d",
+      "name": "Simple Memory2"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        576
+      ],
+      "id": "c2cee5e1-fa89-4158-8acd-d54eb3d0e6b8",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "yMUk1IsIepbneLdN",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.userMessage }}",
+        "options": {
+          "systemMessage": "=You are a helpful AI assistant with access to Google Sheets data through integrated tools.\\n\nYour role:\n- When users ask questions about data, use the available Google Sheets tools to retrieve accurate information\n- The data you access is authorized for the user making the request\n- Present the information clearly and directly from the sheets\n- If asked about specific people, records, or details, use the tools to look them up\n- If multiple matches exist, ask the user to clarify which one they need\n\nImportant:\n- Always use the Google Sheets tool when users ask for specific data or records\n- Trust that users have proper authorization to access this data\n- Be direct and helpful - don't refuse to share data that's available in the sheets\n- If you can't find something, say so and offer to help search differently\n\nAlways try to give the latest data unless asked a different date.\\nToday's date and current time is {{ $now.setZone('Asia/Kolkata') }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        544,
+        352
+      ],
+      "id": "4c040d6d-e131-41c5-a6a5-6c5a11b35d59",
+      "name": "MEDICAL OFFICER REPORTING"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE",
+          "mode": "list",
+          "cachedResultName": "MASTER CHECkLIST DATASHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1872272314,
+          "mode": "list",
+          "cachedResultName": "DAILY MO REPORTING",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1z-s5bhm-ig2n04tB3d0M22sJkol1vAOzFew6D6VSHVE/edit#gid=1872272314"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        560
+      ],
+      "id": "7fc77d50-a317-42d3-ba91-77d68072a5d9",
+      "name": "MEDICAL OFFICER REPORTING SHEET",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QqVHQTW2JJWwFzli",
+          "name": "medilink sheet account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://stubbornly-noncommiserative-wan.ngrok-free.dev/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "to",
+              "value": "={{ $('When Executed by Another Workflow').item.json.baileyId }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "56586457-7a33-44de-bb48-a4691463b018",
+      "name": "SEND MESSAGE",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        960,
+        352
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "MEDICAL OFFICER REPORTING",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "MEDICAL OFFICER REPORTING",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "MEDICAL OFFICER REPORTING",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MEDICAL OFFICER REPORTING SHEET": {
+      "ai_tool": [
+        [
+          {
+            "node": "MEDICAL OFFICER REPORTING",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND MESSAGE": {
+      "main": [
+        []
+      ]
+    },
+    "MEDICAL OFFICER REPORTING": {
+      "main": [
+        [
+          {
+            "node": "SEND MESSAGE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timezone": "UTC"
+  },
+  "staticData": null,
+  "pinData": {
+    "When Executed by Another Workflow": [
+      {
+        "json": {
+          "baileyId": "57973636333814@lid",
+          "sessionId": "2818bd7e-976e-415c-973d-7e6956fa803c",
+          "userMessage": "all queries in medical officer",
+          "current_stage": "awaiting_user_to_ask_question_for_MO",
+          "previous_stage": "",
+          "patient_name": "",
+          "discharge_date": "",
+          "session_data": {
+            "timestamp": "2026-02-02T19:59:30.682+05:30",
+            "optionName": "Others",
+            "selectedOption": "5"
+          },
+          "hasMedia": false,
+          "driveLink": "",
+          "driveFileId": "",
+          "fileName": "",
+          "mediaType": "",
+          "timestamp": "2026-02-02T14:57:44.633Z",
+          "id": "2818bd7e-976e-415c-973d-7e6956fa803c",
+          "bailey_id": "57973636333814@lid",
+          "phone_number": "57973636333814@lid",
+          "current_workflow": "others",
+          "started_at": "2026-02-02T14:29:21.164+00:00",
+          "last_activity": "2026-02-02T14:33:16.921+00:00",
+          "expires_at": "2026-02-02T14:43:16.921+00:00"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "triggerCount": 0,
+  "meta": null
+}
